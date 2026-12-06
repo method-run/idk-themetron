@@ -95,7 +95,7 @@ function saveSets() {
 // ?preset=glass opens the playground with a preset on the root theme, for links and screenshots.
 const askedPreset = new URLSearchParams(location.search).get('preset');
 if (PRESETS[askedPreset]) { state.themes[ROOT].preset = askedPreset; delete state.themes[ROOT].feel; }
-let ui = { view: 'preview', mode: 'both', contrast: 'base', format: 'stylesheet', looks: false, pickA: null, pickB: null };
+let ui = { view: 'preview', mode: 'both', contrast: 'base', format: 'stylesheet', looks: true, pickA: null, pickB: null };
 let built = null;
 
 function load(key) {
