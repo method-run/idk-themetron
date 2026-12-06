@@ -240,6 +240,8 @@ export interface CssOptions extends SetOption {
   more?: boolean;
   /** @import the icon font. Default true. False keeps the icon tokens, for a site that loads the font itself or has no icons. */
   icons?: boolean;
+  /** Leave out comments, indents, and blank lines. The first line, which names the token contract, and each @import keep their own lines. Default false. */
+  compact?: boolean;
 }
 export function toCss(built: BuiltThemes, options?: CssOptions): string;
 /** Design Tokens Community Group JSON: one group for each theme. */

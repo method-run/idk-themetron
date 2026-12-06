@@ -28,7 +28,7 @@ The contract is in three files. The code makes them, and a test fails when they 
 | [`components/components.css`](../components/components.css) | The reference components. They follow this contract. |
 | [`components/looks.css`](../components/looks.css) | The looks: the appearance of the components, for your own elements, such as `tm-look-fill`. Also as Sass mixins and Tailwind utilities. See [Looks](../components/README.md#looks "components"). |
 
-From the package: `@method-run/idk-themetron/spec/tokens.manifest.json`, `@method-run/idk-themetron/spec/inputs.schema.json`, `@method-run/idk-themetron/components.css`, and the looks: `/looks.css`, `/looks.scss`, and `/looks.tailwind.css`.
+From the package: `@method-run/idk-themetron/spec/tokens.manifest.json`, `@method-run/idk-themetron/spec/inputs.schema.json`, `@method-run/idk-themetron/components.css`, and the looks: `/looks.css`, `/looks.scss`, and `/looks.tailwind.css`. `/components.min.css` and `/looks.min.css` are the same CSS, minified, for sites that serve the files as they are.
 
 The site also publishes them at fixed URLs:
 
@@ -39,7 +39,7 @@ Each schema's URL is also its `$id`. The repository keeps each released version'
 
 ## The rules
 
-1. **Load the theme stylesheet, then your own.** The theme stylesheet holds only custom properties, the mode rules, and a font `@import`. It does not style elements.
+1. **Load the theme stylesheet, then your own.** The theme stylesheet holds only custom properties, the mode rules, and a font `@import`. It does not style elements. `toCss(built, { compact: true })`, or `--compact` in the CLI, makes it without comments, indents, or blank lines. Its first line, which names the token contract, and each `@import` still have their own lines.
 2. **Read tokens only with `var()`.** Do not define a `--tm-*` property yourself. The theme rules would fight yours.
 3. **Read stable tokens.** Experimental tokens can change in any version. If you read one, give it a fallback: `var(--tm-glow-action, transparent)`.
 4. **Take colors from semantic tokens when one fits.** Semantic tokens such as `--tm-fg-base` hold both modes and pass contrast. A ramp grade such as `--tm-base-90` is stable too, but it holds one value for both modes, and you must check its pairs yourself with the `gap-*` tokens. See [Grades and contrast](./grades.md "grades").

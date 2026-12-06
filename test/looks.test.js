@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { LOOKS, lookClass, lookFiles, parseLooks, lookInSelector, looksOn, splitList, withLooks } from '../src/looks.js';
+import { minFiles, minifyCss } from '../src/minify.js';
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 
@@ -10,6 +11,33 @@ test('the files made from looks.css match it. Run npm run looks after a change.'
   for (const [file, text] of Object.entries(lookFiles(css))) {
     assert.equal(await read(file), text, `${file} is out of date. Run npm run looks.`);
   }
+});
+
+test('the minified looks.css and components.css match the readable ones. Run npm run looks after a change.', async () => {
+  const files = minFiles({ components: await read('components/components.css'), looks: await read('components/looks.css') });
+  for (const [file, text] of Object.entries(files)) {
+    let saved;
+    try { saved = await read(file); } catch { assert.fail(`${file} is missing. Run npm run looks.`); }
+    assert.equal(saved, text, `${file} is out of date. Run npm run looks.`);
+  }
+  assert.ok(files['components/components.min.css'].includes('@import "./looks.min.css";'));
+});
+
+test('minifyCss takes out comments and spaces, and keeps strings, words, and new syntax', () => {
+  const css = `/* a comment */
+.a :hover , .b > .c {
+  color : red ;
+  content: "x ; ,  y";
+}
+@media (width > 600px) { .x/**/.y { margin: 0 0 calc(1px + 2px); } }
+@scope ([data-x]) { :scope { --s: linear(0, 0.5 20%, 1); } }
+@container style(--a: b) { @starting-style { .z { opacity: 0; } } }
+@property --p { syntax: '<color>'; inherits: true; initial-value: light-dark(white, black); }`;
+  assert.equal(minifyCss(css), '.a :hover,.b > .c{color : red;content: "x ; ,  y"}'
+    + '@media (width > 600px){.x.y{margin: 0 0 calc(1px + 2px)}}'
+    + '@scope ([data-x]){:scope{--s: linear(0,0.5 20%,1)}}'
+    + '@container style(--a: b){@starting-style{.z{opacity: 0}}}'
+    + "@property --p{syntax: '<color>';inherits: true;initial-value: light-dark(white,black)}");
 });
 
 test('LOOKS lists every look in looks.css, and nothing else', async () => {
