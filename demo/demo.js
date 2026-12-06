@@ -4,6 +4,7 @@ import '../components/components.css';
 import componentsCss from '../components/components.css?raw';
 import looksCss from '../components/looks.css?raw';
 import { combobox } from './combobox.js';
+import { HARMONIES, SPREAD, usesSpread, harmony, WHEEL, wheelImage, wheelPoint, wheelColor, lightnessOf, MOODS, NEUTRALS, PAIRINGS, rollColors, rollType, rollFeel } from './helpers.js';
 import { parseHex, toHex, srgbToOklch, oklchToSrgb } from '../src/color.js';
 import fontChoices from './font-choices.json';
 import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
@@ -232,7 +233,8 @@ function cardBody(name) {
   const nameField = el('div', { class: 'field' }, el('label', { for: 'theme-name' }, 'Name'),
     el('input', { id: 'theme-name', value: labelOf(name), spellcheck: 'false', onchange: (e) => rename(name, e.target.value) }));
   const classHint = el('div', { class: 'fader-hint' }, 'Class: ', el('code', {}, `theme-${name}`), root ? '. The root theme is always "default" in code.' : '. Made from the name.');
-  if (root) parts.push(el('div', { class: 'group' }, nameField, classHint));
+  const diceAll = el('button', { class: 'small-btn dice-all', type: 'button', onclick: () => randomizeTheme(name) }, die(), 'Randomize this theme');
+  if (root) parts.push(el('div', { class: 'group' }, nameField, classHint, diceAll));
   else {
     parts.push(el('div', { class: 'group' },
       nameField,
@@ -241,6 +243,7 @@ function cardBody(name) {
         el('select', { id: 'theme-parent', onchange: (e) => { t.parent = e.target.value; renderThemes(); update(); } },
           ...possibleParents(name).map((p) => el('option', { value: p, selected: p === t.parent }, labelOf(p))))),
       el('div', { class: 'fader-hint', id: 'theme-kind' }),
+      diceAll,
     ));
   }
   const missing = [];
@@ -251,6 +254,7 @@ function cardBody(name) {
     const head = el('div', { class: 'group-head' },
       el('button', { class: 'section-toggle', type: 'button', 'aria-expanded': String(!closed), onclick: () => toggleSection(key) },
         el('span', { class: 'chev', 'aria-hidden': 'true' }, caret()), el('h2', {}, label)),
+      el('button', { class: 'x dice', type: 'button', 'aria-label': `Randomize ${label.toLowerCase()}`, title: `Randomize ${label.toLowerCase()}`, onclick: () => RANDOMIZE[key](name) }, die()),
       root || key === 'colors' ? null : el('button', { class: 'x', type: 'button', 'aria-label': `Stop overriding ${label.toLowerCase()}`, title: `Use the parent's ${label.toLowerCase()}`, onclick: () => removeSection(name, key) }, '×'));
     parts.push(el('section', { class: `group ${closed ? 'collapsed' : ''}`, 'data-section': key }, head, ...SECTION_CONTROLS[key]()));
   }
@@ -695,18 +699,166 @@ const COLOR_CONTROLS = {
 };
 
 const SECTION_CONTROLS = {
-  // Base, action, and contrast.
+  // From one color, then base, action, and contrast.
   colors: () => [
+    subgroup('From one color', null, ...harmonyControls()),
     subgroup('Base', null, ...COLOR_CONTROLS.base()),
     subgroup('Action', null, ...COLOR_CONTROLS.action()),
     subgroup('Contrast', el('button', { class: 'x', type: 'button', id: 'contrast-x', 'aria-label': "Use the parent's contrast", title: "Use the parent's contrast", onclick: () => { delete own().contrast; update(); } }, '×'), ...COLOR_CONTROLS.contrast()),
   ],
   type: () => [
+    subgroup('Pairing', null, ...pairingControls()),
     subgroup('Type', null, ...TYPE_CONTROLS.fonts()),
     subgroup('Icons', null, ...TYPE_CONTROLS.icons()),
   ],
   feel: () => feelControls(),
 };
+
+// ---- Helpers: start from one color, pick a few choices, or roll dice. They write ordinary
+// inputs, so the exports do not change. The choices themselves (rule, mood, pairing) are the
+// playground's own, for each theme, and are not saved.
+
+const helperChoices = {};
+const choices = (name = state.selected) => (helperChoices[name] ??= { rule: 'complementary', spread: SPREAD.default, mood: 'any', neutral: null, pairing: null });
+const die = () => svg('svg', { class: 'die', width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'aria-hidden': 'true' },
+  svg('rect', { x: 2, y: 2, width: 12, height: 12, rx: 2.5 }),
+  ...[[5.2, 5.2], [10.8, 5.2], [8, 8], [5.2, 10.8], [10.8, 10.8]].map(([cx, cy]) => svg('circle', { cx, cy, r: 1.1, fill: 'currentColor', stroke: 'none' })));
+const chipRow = (id, label, options) => el('div', { class: 'helper-row' }, el('span', { class: 'font-label' }, label),
+  el('div', { class: 'chips', id, role: 'group', 'aria-label': label }, ...Object.entries(options).map(([key, o]) => el('button', { class: 'chip', type: 'button', 'data-key': key }, o.label))));
+
+// Status children keep their meaning: danger stays red. Harmony colors go to the others.
+const STATUS = new Set(SEMANTIC_THEMES.filter((s) => s.name !== 'secondary').flatMap((s) => [s.name, ...s.aliases]));
+const colorChildren = (name) => treeOrder().filter((n) => state.themes[n]?.parent === name && !STATUS.has(n));
+
+// Give the rule's other colors to the theme's children, in tree order. With `add`, add children
+// when there are too few: Secondary, then Accent, Accent 2, and so on.
+function applyHarmony(name, { add = false, action = built.themes[name].settings.action } = {}) {
+  const c = choices(name);
+  const colors = harmony(action, c.rule, c.spread).slice(1);
+  const kids = colorChildren(name);
+  colors.forEach((color, i) => {
+    let kid = kids[i];
+    if (!kid && add) {
+      const free = ['secondary', 'accent', ...Array.from({ length: 8 }, (_, j) => `accent-${j + 2}`)].find((n) => !(n in state.themes));
+      if (!free) return;
+      state.themes[free] = { parent: name };
+      kid = free;
+    }
+    if (kid) state.themes[kid].action = color;
+  });
+}
+
+function harmonyControls() {
+  const box = el('div', { class: 'wheel', id: 'wheel', style: `width:${WHEEL.size}px;height:${WHEEL.size}px` },
+    el('canvas', { id: 'wheel-canvas', width: WHEEL.size, height: WHEEL.size, 'aria-hidden': 'true' }),
+    svg('svg', { id: 'wheel-marks', width: WHEEL.size, height: WHEEL.size, viewBox: `0 0 ${WHEEL.size} ${WHEEL.size}`, role: 'img', 'aria-label': 'Color wheel' }));
+  // Drag anywhere on the wheel to move the action color. Its lightness stays.
+  const at = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const set = (e) => { own().action = wheelColor(...at(e), lightnessOf(selected().settings.action)); update(); };
+  box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); set(e); e.preventDefault(); });
+  box.addEventListener('pointermove', (e) => { if (box.hasPointerCapture(e.pointerId)) set(e); });
+  const rule = chipRow('harmony-rule', 'Rule', HARMONIES);
+  rule.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().rule = k; renderControlsState(); } });
+  const mood = chipRow('harmony-mood', 'Mood', MOODS);
+  mood.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().mood = k; randomizeColors(state.selected); } });
+  const neutral = chipRow('harmony-neutral', 'Neutral', NEUTRALS);
+  neutral.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().neutral = k; own().base = NEUTRALS[k].base(selected().settings.action); update(); } });
+  return [
+    el('div', { class: 'fader-hint' }, 'Drag on the wheel to pick the action color: hue around, and how vivid out to the rim. It keeps its lightness. The rule puts the other colors at fixed angles from it.'),
+    box,
+    rule,
+    el('div', { class: 'fader', id: 'harmony-spread-row' },
+      el('div', { class: 'fader-head' }, el('label', { for: 'harmony-spread' }, 'Spread'), el('output', { id: 'out-harmony-spread' })),
+      el('input', { type: 'range', id: 'harmony-spread', min: SPREAD.min, max: SPREAD.max, step: 5, oninput: (e) => { choices().spread = Number(e.target.value); renderControlsState(); } })),
+    el('div', { class: 'helper-actions' },
+      el('button', { class: 'small-btn', type: 'button', onclick: () => { applyHarmony(state.selected, { add: true }); renderThemes(); update(); } }, 'Give the colors to children'),
+      el('span', { class: 'fader-hint', id: 'harmony-note' })),
+    mood,
+    neutral,
+  ];
+}
+
+// The wheel: the color space at the action color's lightness, the rule's colors as rings, and
+// the children's colors as dots.
+function syncHarmony() {
+  if (!$('#wheel')) return;
+  const name = state.selected;
+  const c = choices(name);
+  const action = selected().settings.action;
+  $('#wheel-canvas').getContext('2d').putImageData(wheelImage(), 0, 0);
+  const mid = WHEEL.size / 2;
+  const ruleColors = harmony(action, c.rule, c.spread);
+  // Children added a moment ago are not built yet. The next render draws them.
+  const kids = colorChildren(name).filter((k) => built.themes[k]);
+  $('#wheel-marks').replaceChildren(
+    svg('circle', { class: 'wheel-rim', cx: mid, cy: mid, r: WHEEL.r }),
+    ...ruleColors.slice(1).map((hex) => { const [x, y] = wheelPoint(hex); return svg('line', { class: 'wheel-spoke', x1: mid, y1: mid, x2: x, y2: y }); }),
+    ...kids.map((k) => { const [x, y] = wheelPoint(built.themes[k].settings.action); return svg('circle', { class: 'wheel-kid', cx: x, cy: y, r: 5, fill: built.themes[k].settings.action }, svg('title', {}, labelOf(k))); }),
+    ...ruleColors.slice(1).map((hex) => { const [x, y] = wheelPoint(hex); return svg('circle', { class: 'wheel-target', cx: x, cy: y, r: 8 }); }),
+    (() => { const [x, y] = wheelPoint(action); return svg('circle', { class: 'wheel-handle', cx: x, cy: y, r: 9, fill: action }); })(),
+  );
+  for (const b of document.querySelectorAll('#harmony-rule [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.rule));
+  for (const b of document.querySelectorAll('#harmony-mood [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.mood));
+  for (const b of document.querySelectorAll('#harmony-neutral [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.neutral));
+  $('#harmony-spread-row').hidden = !usesSpread(c.rule);
+  $('#harmony-spread').value = c.spread;
+  $('#out-harmony-spread').textContent = `${c.spread}°`;
+  const others = ruleColors.length - 1;
+  const missing = Math.max(0, others - kids.length);
+  $('#harmony-note').textContent = `${others} more ${others === 1 ? 'color' : 'colors'}.${missing ? ` Adds ${missing} ${missing === 1 ? 'child' : 'children'}.` : ''} Status themes keep their colors.`;
+}
+
+function pairingControls() {
+  const row = chipRow('pairing', 'Fonts', PAIRINGS);
+  row.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().pairing = k; randomizeType(state.selected); } });
+  return [el('div', { class: 'fader-hint' }, 'Pick a style, and the playground picks a heading font, a body font, and icons for it. Pick it again, or roll the die, for another.'), row];
+}
+function syncPairing() {
+  const c = choices();
+  for (const b of document.querySelectorAll('#pairing [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.pairing));
+}
+
+// ---- Dice: each section's die, and one for the whole theme.
+function randomizeColors(name) {
+  const c = choices(name);
+  const r = rollColors(c.mood, colorChildren(name).length);
+  Object.assign(c, { rule: r.rule, spread: r.spread, neutral: name === ROOT ? r.neutral : c.neutral });
+  state.themes[name].action = r.action;
+  // A child keeps its parent's base: it is a color theme.
+  if (name === ROOT) state.themes[name].base = r.base;
+  applyHarmony(name, { action: r.action });
+  renderThemes();
+  update();
+}
+function randomizeType(name) {
+  const r = rollType(choices(name).pairing ?? 'any', fontChoices.groups);
+  const t = state.themes[name];
+  Object.assign(t, { font: r.font, monoFont: r.monoFont, typeVariance: r.typeVariance, icons: r.icons });
+  if (r.headingFont) t.headingFont = r.headingFont;
+  else delete t.headingFont;
+  (added[name] ??= new Set()).add('type');
+  renderThemes();
+  update();
+}
+function randomizeFeel(name) {
+  const r = rollFeel(PRESETS, FEELS);
+  const t = state.themes[name];
+  const kept = Object.fromEntries(Object.entries(t.feel ?? {}).filter(([k]) => !FEELS[k]));
+  t.feel = { ...kept, ...r.feel };
+  t.animation = r.animation;
+  delete t.preset;
+  (added[name] ??= new Set()).add('feel');
+  renderThemes();
+  update();
+}
+const RANDOMIZE = { colors: randomizeColors, type: randomizeType, feel: randomizeFeel };
+// The whole theme: colors, type, and feel. A child gets new colors only, unless it already
+// sets its own type or feel.
+function randomizeTheme(name) {
+  randomizeColors(name);
+  if (name === ROOT || shows(name, 'type')) randomizeType(name);
+  if (name === ROOT || shows(name, 'feel')) randomizeFeel(name);
+}
 
 const TYPE_CONTROLS = {
   // Each role is a Google font picker. Empty means the font comes from the parent, or
@@ -1246,6 +1398,9 @@ function renderControlsState() {
     document.querySelector('[data-fader="iconWeight"]').classList.toggle('own-feel', mine.icons?.weight !== undefined);
     for (const b of document.querySelectorAll('#icon-weight ~ .words button')) b.setAttribute('aria-current', String(ICON_WEIGHT_WORDS[b.dataset.word] === weight));
   }
+
+  syncHarmony();
+  syncPairing();
 
   if ($('#preset-menu')) {
     // The preset whose feels match these exactly, if any. The menu marks it.

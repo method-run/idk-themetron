@@ -187,6 +187,22 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 v
 .link-btn:hover { color: var(--ink); }
 .link-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
 .feel-sliders[hidden], .fader[hidden], .feel-chart[hidden] { display: none; }
+/* Helpers: the color wheel, choice chips, and dice. */
+.wheel { position: relative; align-self: center; margin: 4px 0; touch-action: none; cursor: crosshair; }
+.wheel canvas, .wheel svg { position: absolute; inset: 0; }
+.wheel-rim { fill: none; stroke: var(--line); }
+.wheel-spoke { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+.wheel-target { fill: none; stroke: var(--panel); stroke-width: 3; }
+.wheel-target + .wheel-target, .wheel-target { filter: drop-shadow(0 0 1px var(--ink)); }
+.wheel-kid { stroke: var(--panel); stroke-width: 2; }
+.wheel-handle { stroke: var(--panel); stroke-width: 3; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.helper-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: start; }
+.helper-row .font-label { padding-top: 4px; }
+.helper-row .chip { padding: 2px 9px; font-size: 12px; }
+.helper-actions { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.dice { display: grid; place-items: center; }
+.dice-all { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 10px; }
+.group-head .dice { margin-left: auto; }
 /* A part of a section, such as Base in Colors: a small heading, and its controls. */
 .subgroup { display: flex; flex-direction: column; gap: 8px; }
 .subgroup + .subgroup { margin-top: 6px; }
