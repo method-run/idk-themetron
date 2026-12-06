@@ -2054,7 +2054,7 @@
             "gradeGaps": {
               "text": 65,
               "large": 50,
-              "ui": 40
+              "ui": 50
             }
           }
         },
@@ -2069,7 +2069,7 @@
           },
           "ui": {
             "$type": "number",
-            "$value": 40
+            "$value": 50
           }
         },
         "mode": {
@@ -2127,7 +2127,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.default.base.50}"
+                "$value": "{themes.default.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -2149,11 +2149,11 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.default.base.50}"
+                "$value": "{themes.default.base.60}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.default.base.50}"
+                "$value": "{themes.default.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -2694,7 +2694,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.default.base.50}"
+                "$value": "{themes.default.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -2716,27 +2716,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.default.base.50}"
+                "$value": "{themes.default.base.40}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.default.base.50}"
+                "$value": "{themes.default.base.40}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.default.action.50}"
+                "$value": "{themes.default.action.40}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.default.action.50}"
+                "$value": "{themes.default.action.40}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.default.action.50}"
+                "$value": "{themes.default.action.40}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.default.action.50}"
+                "$value": "{themes.default.action.40}"
               },
               "action-exact": {
                 "$type": "color",
@@ -5217,7 +5217,7 @@
             "gradeGaps": {
               "text": 65,
               "large": 50,
-              "ui": 40
+              "ui": 50
             }
           }
         },
@@ -5232,7 +5232,7 @@
           },
           "ui": {
             "$type": "number",
-            "$value": 40
+            "$value": 50
           }
         },
         "mode": {
@@ -5290,7 +5290,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.success.base.50}"
+                "$value": "{themes.success.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -5312,27 +5312,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.success.base.50}"
+                "$value": "{themes.success.base.60}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.success.base.50}"
+                "$value": "{themes.success.base.60}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.60}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.60}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.60}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.60}"
               },
               "action-exact": {
                 "$type": "color",
@@ -5857,7 +5857,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.success.base.50}"
+                "$value": "{themes.success.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -5879,27 +5879,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.success.base.50}"
+                "$value": "{themes.success.base.40}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.success.base.50}"
+                "$value": "{themes.success.base.40}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.40}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.40}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.40}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.success.action.50}"
+                "$value": "{themes.success.action.40}"
               },
               "action-exact": {
                 "$type": "color",
@@ -8380,7 +8380,7 @@
             "gradeGaps": {
               "text": 65,
               "large": 50,
-              "ui": 40
+              "ui": 50
             }
           }
         },
@@ -8395,7 +8395,7 @@
           },
           "ui": {
             "$type": "number",
-            "$value": 40
+            "$value": 50
           }
         },
         "mode": {
@@ -8453,7 +8453,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.warning.base.50}"
+                "$value": "{themes.warning.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -8475,27 +8475,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.warning.base.50}"
+                "$value": "{themes.warning.base.60}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.warning.base.50}"
+                "$value": "{themes.warning.base.60}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.warning.action.50}"
+                "$value": "{themes.warning.action.60}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.warning.action.50}"
+                "$value": "{themes.warning.action.60}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.warning.action.50}"
+                "$value": "{themes.warning.action.60}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.warning.action.50}"
+                "$value": "{themes.warning.action.60}"
               },
               "action-exact": {
                 "$type": "color",
@@ -9020,7 +9020,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.warning.base.50}"
+                "$value": "{themes.warning.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -9042,11 +9042,11 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.warning.base.50}"
+                "$value": "{themes.warning.base.40}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.warning.base.50}"
+                "$value": "{themes.warning.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -11543,7 +11543,7 @@
             "gradeGaps": {
               "text": 65,
               "large": 50,
-              "ui": 40
+              "ui": 50
             }
           }
         },
@@ -11558,7 +11558,7 @@
           },
           "ui": {
             "$type": "number",
-            "$value": 40
+            "$value": 50
           }
         },
         "mode": {
@@ -11616,7 +11616,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.danger.base.50}"
+                "$value": "{themes.danger.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -11638,27 +11638,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.danger.base.50}"
+                "$value": "{themes.danger.base.60}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.danger.base.50}"
+                "$value": "{themes.danger.base.60}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.60}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.60}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.60}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.60}"
               },
               "action-exact": {
                 "$type": "color",
@@ -12183,7 +12183,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.danger.base.50}"
+                "$value": "{themes.danger.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -12205,27 +12205,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.danger.base.50}"
+                "$value": "{themes.danger.base.40}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.danger.base.50}"
+                "$value": "{themes.danger.base.40}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.40}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.40}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.40}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.danger.action.50}"
+                "$value": "{themes.danger.action.40}"
               },
               "action-exact": {
                 "$type": "color",
@@ -14706,7 +14706,7 @@
             "gradeGaps": {
               "text": 65,
               "large": 50,
-              "ui": 40
+              "ui": 50
             }
           }
         },
@@ -14721,7 +14721,7 @@
           },
           "ui": {
             "$type": "number",
-            "$value": 40
+            "$value": 50
           }
         },
         "mode": {
@@ -14779,7 +14779,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.promo.base.50}"
+                "$value": "{themes.promo.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -14801,27 +14801,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.promo.base.50}"
+                "$value": "{themes.promo.base.60}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.promo.base.50}"
+                "$value": "{themes.promo.base.60}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.60}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.60}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.60}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.60}"
               },
               "action-exact": {
                 "$type": "color",
@@ -15346,7 +15346,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.promo.base.50}"
+                "$value": "{themes.promo.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -15368,27 +15368,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.promo.base.50}"
+                "$value": "{themes.promo.base.40}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.promo.base.50}"
+                "$value": "{themes.promo.base.40}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.40}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.40}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.40}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.promo.action.50}"
+                "$value": "{themes.promo.action.40}"
               },
               "action-exact": {
                 "$type": "color",
@@ -17869,7 +17869,7 @@
             "gradeGaps": {
               "text": 65,
               "large": 50,
-              "ui": 40
+              "ui": 50
             }
           }
         },
@@ -17884,7 +17884,7 @@
           },
           "ui": {
             "$type": "number",
-            "$value": 40
+            "$value": 50
           }
         },
         "mode": {
@@ -17942,7 +17942,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.sale.base.50}"
+                "$value": "{themes.sale.base.60}"
               },
               "action": {
                 "$type": "color",
@@ -17964,27 +17964,27 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.sale.base.50}"
+                "$value": "{themes.sale.base.60}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.sale.base.50}"
+                "$value": "{themes.sale.base.60}"
               },
               "action": {
                 "$type": "color",
-                "$value": "{themes.sale.action.50}"
+                "$value": "{themes.sale.action.60}"
               },
               "focus": {
                 "$type": "color",
-                "$value": "{themes.sale.action.50}"
+                "$value": "{themes.sale.action.60}"
               },
               "action-from": {
                 "$type": "color",
-                "$value": "{themes.sale.action.50}"
+                "$value": "{themes.sale.action.60}"
               },
               "action-to": {
                 "$type": "color",
-                "$value": "{themes.sale.action.50}"
+                "$value": "{themes.sale.action.60}"
               },
               "action-exact": {
                 "$type": "color",
@@ -18509,7 +18509,7 @@
               },
               "base-subtle": {
                 "$type": "color",
-                "$value": "{themes.sale.base.50}"
+                "$value": "{themes.sale.base.40}"
               },
               "action": {
                 "$type": "color",
@@ -18531,11 +18531,11 @@
               },
               "base-strong": {
                 "$type": "color",
-                "$value": "{themes.sale.base.50}"
+                "$value": "{themes.sale.base.40}"
               },
               "base-field": {
                 "$type": "color",
-                "$value": "{themes.sale.base.50}"
+                "$value": "{themes.sale.base.40}"
               },
               "action": {
                 "$type": "color",

@@ -81,7 +81,7 @@ The names and the jobs of the fill and tint tokens can change when colors for ea
 
 ## Pairs that pass
 
-These pairs pass the theme's contrast setting, in both modes and in every theme. The action, fill, and tint tokens in them are experimental, but while a token exists, its pairs pass. The test suite checks them for every preset, contrast setting, and label color. "Text" passes for body text (4.5:1 in WCAG 2 at the standard level). "UI" passes for controls and their edges (3:1).
+These pairs pass the theme's contrast setting, in both modes and in every theme. The action, fill, and tint tokens in them are experimental, but while a token exists, its pairs pass. The test suite checks them for every preset, contrast setting, and label color. "Text" passes for body text (4.5:1 in WCAG 2 at the standard level). "UI" passes for controls and their edges (3:1 in WCAG 2 at the standard level, and 4.5:1 at the enhanced level).
 
 | Foreground | On | Passes for |
 |---|---|---|
@@ -151,7 +151,7 @@ To show a status color in a small part, such as a dot or a badge, put the class 
 
 ## More contrast
 
-Every theme ships a more-contrast variant at the enhanced level, with the same token names. The reader's `prefers-contrast: more` setting turns it on. A switch on the page uses `data-tm-contrast="more"` or `"base"` on `<html>`. A consumer needs to do nothing else. A consumer must not read a different token for more contrast. The tokens already change.
+Every theme ships a more-contrast variant at the enhanced level, with the same token names. The reader's `prefers-contrast: more` setting turns it on. A switch on the page uses `data-tm-contrast="more"` or `"base"` on `<html>`. A consumer needs to do nothing else. A consumer must not read a different token for more contrast. The tokens already change: text, edges, and subtle parts get stronger, unless they already pass the enhanced level.
 
 ## Light and dark mode
 
@@ -211,7 +211,7 @@ idk-plans makes doc sites with its own variables. This is a mapping that follows
 | `--bg-sunken` | `--tm-bg-sunken` | |
 | `--text` | `--tm-fg-base` | |
 | `--text-muted` | `--tm-fg-base-muted` | |
-| `--text-faint` | `--tm-fg-base-subtle` | Passes for UI only. Use it for hints, not for body text. |
+| `--text-faint` | `--tm-fg-base-subtle` | Passes for UI only. idk-plans uses it only for parts that are not text: the tree twisty, the task checkboxes and check marks, and the fallback for `--border-strong`. Its text uses `--text-muted`. |
 | `--border` | `--tm-border-base` | |
 | `--accent` | `--tm-fg-action` | |
 | `--accent-soft` | `--tm-tint-action` | |
@@ -279,6 +279,7 @@ To release:
 
 This is the changelog of the token contract. The npm package has its own: [CHANGELOG.md](../CHANGELOG.md "changelog").
 
+- **Unreleased:** in the more-contrast variant, the UI tokens get stronger with WCAG 2 too: `fg-base-subtle`, `border-base-strong`, `border-base-field`, and `border-action` now pass 4.5:1 there, not 3:1. WCAG 2 asks 3:1 for non-text parts at every level, so before, these tokens did not change under more contrast. `gap-ui` at the enhanced level is 50, not 40. Values only, so a patch version.
 - **0.5.0:** new experimental tokens `panel-border-normal` and `panel-border-flipped`: twins of `panel-border` for `tm-invert`, as `elevation-1` to `-3` have. An inverted card draws its edge in the page's mode, like its shadow. Additions only, so a minor version.
 - **0.4.0:** the manifest lists the looks under `looks`: each look's class, what it gives, its states, the components that wear it, its Sass mixin and Tailwind utility, and the tokens it reads. The looks are stable: within a major version, each look keeps its class, Sass mixin, Tailwind utility, what it gives, and its states. The tokens that a look reads, and its exact values, can change. At full roundness, the control radii are now `full` (9999px), so a control of any height is a pill. Below full roundness, they are the same. Additions and new values, so a minor version.
 - **0.3.0:** a new color model, `okhsl`, for `contrast.model` in the inputs. New inputs: the `playfulness` and `energy` feels, and `animation` (`none`, `fade`, or `move`). New experimental motion tokens: `duration-xs`, `-sm`, `-md`, and `-lg`, `ease-fade`, the springs `ease-pop` and `ease-arrive` (CSS `linear()` curves) with `duration-pop-*` and `duration-arrive-*`, and `motion-distance`, `-scale`, `-press`, `-stagger`, `-shake`, `-weight`, and `-travel`. Durations and curves now change with the theme. Additions only, so a minor version.

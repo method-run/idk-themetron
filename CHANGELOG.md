@@ -16,6 +16,7 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 
 ## Unreleased
 
+- **More contrast makes edges and subtle parts stronger, with WCAG 2 too.** In the more-contrast variant, `fg-base-subtle`, `border-base-strong`, `border-base-field`, and `border-action` now pass 4.5:1, not 3:1. WCAG 2 asks 3:1 for parts that are not text at every level, so before, they did not change. APCA already asked more (Lc 60). The token names stay the same: a patch to the contract.
 - **Playground: new tabs.** The tabs are Preview, Downloads, and Review. Downloads was Tokens. Review has the ramps, with the accessibility audit under them. The old links still open the right tab. In Downloads, the Format list starts with Frameworks, then Themetron CSS, then Other formats, and Copy, with its name, is in a bar above the code.
 - **Playground: the framework previews start with Themetron looks, and open.** Downloads starts on Tailwind. A framework format shows and downloads its export with the looks, and **Themetron looks** comes first in the switch. Pick **Colors only** for the colors alone. The preview is open at first.
 - **Playground: a round handle on the divider.** Drag it to resize the inputs, or click it to hide or show them. With the inputs hidden, half of it shows at the left edge. On narrow screens, where the output is under the inputs, up and down buttons at the bottom right jump to the top of the inputs, the top of the output, and the bottom of the page.

@@ -1707,6 +1707,7 @@
   :root, .theme-default, .theme-success, .theme-warning, .theme-danger, .theme-promo, .theme-sale {
     --tm-gap-text: 65;
     --tm-gap-large: 50;
+    --tm-gap-ui: 50;
     --tm-gloss-tint-base-active-rim: light-dark(var(--tm-base-20), var(--tm-base-50));
     --tm-gloss-tint-base-active-top: light-dark(var(--tm-base-25), var(--tm-base-55));
     --tm-gloss-tint-base-active-shadow: light-dark(var(--tm-base-45), var(--tm-base-75));
@@ -1717,6 +1718,9 @@
     --tm-fg-base-heading-lg: light-dark(var(--tm-base-85), var(--tm-base-15));
     --tm-fg-base-heading-2xl: light-dark(var(--tm-base-75), var(--tm-base-25));
     --tm-fg-base-heading-3xl: light-dark(var(--tm-base-75), var(--tm-base-25));
+    --tm-fg-base-subtle: light-dark(var(--tm-base-60), var(--tm-base-40));
+    --tm-border-base-strong: light-dark(var(--tm-base-60), var(--tm-base-40));
+    --tm-border-base-field: light-dark(var(--tm-base-60), var(--tm-base-40));
     --tm-tint-base-active: light-dark(var(--tm-base-35), var(--tm-base-65));
     --tm-gloss-base-muted-rim: light-dark(var(--tm-base-50), var(--tm-base-5));
     --tm-gloss-base-muted-top: light-dark(var(--tm-base-60), var(--tm-base-5));
@@ -1735,6 +1739,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-on-tint-action-active: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-focus: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-75), var(--tm-action-15));
@@ -1749,6 +1755,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-exact: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-on-fill-action-exact: light-dark(var(--tm-action-0), var(--tm-action-100));
     --tm-fill-action-exact-hover: light-dark(var(--tm-action-75), var(--tm-action-15));
@@ -1784,6 +1792,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-on-tint-action-active: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action: light-dark(var(--tm-action-60), var(--tm-action-30));
+    --tm-border-focus: light-dark(var(--tm-action-60), var(--tm-action-30));
     --tm-fill-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-75), var(--tm-action-15));
@@ -1798,6 +1808,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action-from: light-dark(var(--tm-action-60), var(--tm-action-30));
+    --tm-border-action-to: light-dark(var(--tm-action-60), var(--tm-action-30));
   }
 }
 
@@ -1805,6 +1817,7 @@
   :scope:is(:root, .theme-default, .theme-success, .theme-warning, .theme-danger, .theme-promo, .theme-sale), :root, .theme-default, .theme-success, .theme-warning, .theme-danger, .theme-promo, .theme-sale {
     --tm-gap-text: 65;
     --tm-gap-large: 50;
+    --tm-gap-ui: 50;
     --tm-gloss-tint-base-active-rim: light-dark(var(--tm-base-20), var(--tm-base-50));
     --tm-gloss-tint-base-active-top: light-dark(var(--tm-base-25), var(--tm-base-55));
     --tm-gloss-tint-base-active-shadow: light-dark(var(--tm-base-45), var(--tm-base-75));
@@ -1815,6 +1828,9 @@
     --tm-fg-base-heading-lg: light-dark(var(--tm-base-85), var(--tm-base-15));
     --tm-fg-base-heading-2xl: light-dark(var(--tm-base-75), var(--tm-base-25));
     --tm-fg-base-heading-3xl: light-dark(var(--tm-base-75), var(--tm-base-25));
+    --tm-fg-base-subtle: light-dark(var(--tm-base-60), var(--tm-base-40));
+    --tm-border-base-strong: light-dark(var(--tm-base-60), var(--tm-base-40));
+    --tm-border-base-field: light-dark(var(--tm-base-60), var(--tm-base-40));
     --tm-tint-base-active: light-dark(var(--tm-base-35), var(--tm-base-65));
     --tm-gloss-base-muted-rim: light-dark(var(--tm-base-50), var(--tm-base-5));
     --tm-gloss-base-muted-top: light-dark(var(--tm-base-60), var(--tm-base-5));
@@ -1833,6 +1849,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-on-tint-action-active: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-focus: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-75), var(--tm-action-15));
@@ -1847,6 +1865,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-exact: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-on-fill-action-exact: light-dark(var(--tm-action-0), var(--tm-action-100));
     --tm-fill-action-exact-hover: light-dark(var(--tm-action-75), var(--tm-action-15));
@@ -1882,6 +1902,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-on-tint-action-active: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action: light-dark(var(--tm-action-60), var(--tm-action-30));
+    --tm-border-focus: light-dark(var(--tm-action-60), var(--tm-action-30));
     --tm-fill-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-75), var(--tm-action-15));
@@ -1896,6 +1918,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-90), var(--tm-action-10));
     --tm-fg-action-from: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-to: light-dark(var(--tm-action-80), var(--tm-action-20));
+    --tm-border-action-from: light-dark(var(--tm-action-60), var(--tm-action-30));
+    --tm-border-action-to: light-dark(var(--tm-action-60), var(--tm-action-30));
   }
 }
 
@@ -1903,6 +1927,7 @@
   :scope:is(:root, .theme-default, .theme-success, .theme-warning, .theme-danger, .theme-promo, .theme-sale), :root, .theme-default, .theme-success, .theme-warning, .theme-danger, .theme-promo, .theme-sale {
     --tm-gap-text: 50;
     --tm-gap-large: 40;
+    --tm-gap-ui: 40;
     --tm-gloss-tint-base-active-rim: light-dark(var(--tm-base-20), var(--tm-base-45));
     --tm-gloss-tint-base-active-top: light-dark(var(--tm-base-25), var(--tm-base-50));
     --tm-gloss-tint-base-active-shadow: light-dark(var(--tm-base-45), var(--tm-base-70));
@@ -1913,6 +1938,9 @@
     --tm-fg-base-heading-lg: light-dark(var(--tm-base-75), var(--tm-base-25));
     --tm-fg-base-heading-2xl: light-dark(var(--tm-base-70), var(--tm-base-30));
     --tm-fg-base-heading-3xl: light-dark(var(--tm-base-70), var(--tm-base-30));
+    --tm-fg-base-subtle: var(--tm-base-50);
+    --tm-border-base-strong: var(--tm-base-50);
+    --tm-border-base-field: var(--tm-base-50);
     --tm-tint-base-active: light-dark(var(--tm-base-35), var(--tm-base-60));
     --tm-gloss-base-muted-rim: light-dark(var(--tm-base-30), var(--tm-base-10));
     --tm-gloss-base-muted-top: light-dark(var(--tm-base-40), var(--tm-base-20));
@@ -1931,6 +1959,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-70), var(--tm-action-30));
     --tm-on-tint-action-active: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action: light-dark(var(--tm-action-60), var(--tm-action-50));
+    --tm-border-focus: light-dark(var(--tm-action-60), var(--tm-action-50));
     --tm-fill-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-55), var(--tm-action-35));
@@ -1945,6 +1975,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fg-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action-from: light-dark(var(--tm-action-60), var(--tm-action-50));
+    --tm-border-action-to: light-dark(var(--tm-action-60), var(--tm-action-50));
     --tm-fill-action-exact: light-dark(var(--tm-action-key), var(--tm-action-0));
     --tm-on-fill-action-exact: light-dark(var(--tm-action-0), var(--tm-action-key));
     --tm-fill-action-exact-hover: light-dark(var(--tm-action-50), var(--tm-action-0));
@@ -1980,6 +2012,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-70), var(--tm-action-30));
     --tm-on-tint-action-active: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action: var(--tm-action-50);
+    --tm-border-focus: var(--tm-action-50);
     --tm-fill-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-55), var(--tm-action-35));
@@ -1994,6 +2028,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fg-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action-from: var(--tm-action-50);
+    --tm-border-action-to: var(--tm-action-50);
     --tm-fill-action-exact: light-dark(var(--tm-action-100), var(--tm-action-key));
     --tm-on-fill-action-exact: light-dark(var(--tm-action-key), var(--tm-action-100));
     --tm-fill-action-exact-hover: light-dark(var(--tm-action-95), var(--tm-action-40));
@@ -2029,6 +2065,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-70), var(--tm-action-20));
     --tm-on-tint-action-active: light-dark(var(--tm-action-80), var(--tm-action-10));
     --tm-fg-action: light-dark(var(--tm-action-60), var(--tm-action-30));
+    --tm-border-action: light-dark(var(--tm-action-50), var(--tm-action-30));
+    --tm-border-focus: light-dark(var(--tm-action-50), var(--tm-action-30));
     --tm-fill-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-55), var(--tm-action-35));
@@ -2043,6 +2081,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-80), var(--tm-action-10));
     --tm-fg-action-from: light-dark(var(--tm-action-60), var(--tm-action-30));
     --tm-fg-action-to: light-dark(var(--tm-action-60), var(--tm-action-30));
+    --tm-border-action-from: light-dark(var(--tm-action-50), var(--tm-action-30));
+    --tm-border-action-to: light-dark(var(--tm-action-50), var(--tm-action-30));
   }
   :scope:is(.theme-danger), .theme-danger {
     --tm-fill-action: light-dark(var(--tm-action-60), var(--tm-action-40));
@@ -2056,6 +2096,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-70), var(--tm-action-30));
     --tm-on-tint-action-active: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action: var(--tm-action-50);
+    --tm-border-focus: var(--tm-action-50);
     --tm-fill-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-55), var(--tm-action-35));
@@ -2070,6 +2112,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fg-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action-from: var(--tm-action-50);
+    --tm-border-action-to: var(--tm-action-50);
     --tm-fill-action-exact: light-dark(var(--tm-action-key), var(--tm-action-0));
     --tm-on-fill-action-exact: light-dark(var(--tm-action-0), var(--tm-action-key));
     --tm-fill-action-exact-hover: light-dark(var(--tm-action-45), var(--tm-action-0));
@@ -2105,6 +2149,8 @@
     --tm-on-tint-action-hover: light-dark(var(--tm-action-70), var(--tm-action-30));
     --tm-on-tint-action-active: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action: light-dark(var(--tm-action-50), var(--tm-action-40));
+    --tm-border-focus: light-dark(var(--tm-action-50), var(--tm-action-40));
     --tm-fill-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fill-action-hover-from: light-dark(var(--tm-action-55), var(--tm-action-35));
@@ -2119,6 +2165,8 @@
     --tm-on-tint-action-active-to: light-dark(var(--tm-action-80), var(--tm-action-20));
     --tm-fg-action-from: light-dark(var(--tm-action-60), var(--tm-action-40));
     --tm-fg-action-to: light-dark(var(--tm-action-60), var(--tm-action-40));
+    --tm-border-action-from: light-dark(var(--tm-action-50), var(--tm-action-40));
+    --tm-border-action-to: light-dark(var(--tm-action-50), var(--tm-action-40));
     --tm-fill-action-exact: light-dark(var(--tm-action-100), var(--tm-action-key));
     --tm-on-fill-action-exact: light-dark(var(--tm-action-key), var(--tm-action-100));
     --tm-fill-action-exact-hover: light-dark(var(--tm-action-95), var(--tm-action-35));

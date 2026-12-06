@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
-import { buildThemes, toCss, toDtcg, normalizeInputs, contrastTest, fontImport, fontFaces, PRESETS } from '../src/index.js';
+import { buildThemes, toCss, toDtcg, normalizeInputs, contrastTest, measure, minContrast, fontImport, fontFaces, PRESETS } from '../src/index.js';
 import { specFiles, releaseFiles, tokenManifest, inputsSchema, checkCss, PAIRS, CONTRACT_VERSION, SPEC_URL, specUrl, INPUTS_SCHEMA_URL, MANIFEST_URL, breakingPart, stableTokens, stableTokenChanges } from '../src/manifest.js';
 import { releasedVersions, newestReleasedManifest, releasePlan, removedMessage } from '../scripts/releases.js';
 
@@ -89,6 +89,37 @@ test('the pairs in the manifest pass, in every preset, mode, and contrast settin
               const hex = (name) => tokens[Object.keys(tokens).find((k) => k.replace(/\./g, '-') === name)].value;
               for (const { fg, bg, purpose } of PAIRS) {
                 for (const f of fg) for (const b of bg) assert.ok(test(hex(f), hex(b), purpose), `${f} on ${b}, ${purpose}: ${color} ${preset} ${level.settings.contrast.method} ${level.settings.contrast.level} ${mode}`);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+// Readers who ask for more contrast get stronger edges and subtle parts too, not only text.
+// A UI pair that is below the enhanced minimum gets more contrast, and none gets less.
+test('more contrast makes every UI pair stronger, unless it already passes the enhanced level', () => {
+  const colors = ['#2456e8', '#f2d600', '#d6336c', '#0f9d8a'];
+  for (const preset of Object.keys(PRESETS)) {
+    for (const method of ['wcag', 'apca']) {
+      const min = minContrast(method, 'enhanced', 'ui');
+      // WCAG 2 asks 3:1 for non-text parts at every level. themetron asks more for more contrast.
+      assert.ok(min > minContrast(method, 'standard', 'ui'), `${method}: the enhanced UI minimum is no higher than the standard one`);
+      for (const color of colors) {
+        const theme = buildThemes({ themes: { default: { color, preset, contrast: { method } } } }).themes.default;
+        for (const mode of ['light', 'dark']) {
+          const hex = (level, name) => { const { tokens } = level.modes[mode]; return tokens[Object.keys(tokens).find((k) => k.replace(/\./g, '-') === name)].value; };
+          const contrast = (level, f, b) => { const m = measure(hex(level, f), hex(level, b)); return method === 'wcag' ? m.wcag : Math.abs(m.apca); };
+          for (const { fg, bg, purpose } of PAIRS.filter((p) => p.purpose === 'ui')) {
+            for (const f of fg) {
+              for (const b of bg) {
+                const base = contrast(theme, f, b);
+                const more = contrast(theme.more, f, b);
+                const where = `${f} on ${b}: ${color} ${preset} ${method} ${mode}, ${base} → ${more}`;
+                assert.ok(more >= base, `less contrast: ${where}`);
+                if (base < min) assert.ok(more > base, `no stronger: ${where}`);
               }
             }
           }
