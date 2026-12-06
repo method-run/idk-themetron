@@ -55,10 +55,13 @@ export function makePalette(keyHex, model = 'oklch') {
 // The minimum contrast for each purpose. "text" is body text, "large" is
 // large or bold text, and "ui" is borders, icons, and other parts of controls.
 // A purpose can also be the text itself, { size, weight }, in px and CSS weight.
+// WCAG 2 asks 3:1 for non-text parts at every level: it has no enhanced level for them. Readers
+// who ask for more contrast expect stronger edges too, so the enhanced level asks 4.5:1, the
+// same step up as large text takes.
 export const THRESHOLDS = {
   wcag: {
     standard: { text: 4.5, large: 3, ui: 3 },
-    enhanced: { text: 7, large: 4.5, ui: 3 },
+    enhanced: { text: 7, large: 4.5, ui: 4.5 },
   },
   apca: {
     standard: { text: 75, large: 60, ui: 45 },

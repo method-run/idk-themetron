@@ -268,6 +268,7 @@ Every theme ships a second set of semantic tokens at the enhanced level, for rea
 @scope ([data-tm-contrast="base"]) { :scope:is(.theme-danger), .theme-danger { /* the base values again */ } }
 ```
 
+- **Edges and subtle parts.** At the enhanced level, controls and their edges need 4.5:1 in WCAG 2, not 3:1. WCAG 2 has no enhanced level for parts that are not text, but readers who ask for more contrast expect stronger edges too. So `fg.base-subtle` and the strong, field, and action borders get stronger, unless they already pass. APCA asks Lc 60, not Lc 45.
 - **The reader's setting.** `prefers-contrast: more` turns the variant on. Operating systems set it, for example "Increase contrast" on macOS and iOS.
 - **A switch on the page.** `data-tm-contrast="more"` turns it on for an element and everything in it, and `"base"` turns it off, whatever the reader's setting. Put it on `<html>`, or on an element with a theme class. On another element it changes only the theme classes inside it. Scoped rules beat unscoped ones, and the nearest scope wins, so the attribute beats the media query, and the nearest attribute wins.
 - **Leaving it out.** `toCss(built, { more: false })` makes CSS without the variant.

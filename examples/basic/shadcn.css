@@ -416,6 +416,7 @@
     --muted-foreground: #353a44;
     --accent-foreground: #113bc9;
     --destructive: #770034;
+    --input: #5a616e;
     --chart-1: #0624a9;
     --chart-2: #004415;
     --chart-3: #583000;
@@ -430,6 +431,8 @@
     --muted-foreground: #b9bfcb;
     --accent-foreground: #78a2ff;
     --destructive: #ffa6ba;
+    --input: #858c9a;
+    --ring: #5386ff;
     --chart-1: #a1bfff;
     --chart-2: #83d08e;
     --chart-3: #ffad5e;
@@ -437,6 +440,7 @@
     --chart-5: #c4b5ff;
     --sidebar-primary: #a1bfff;
     --sidebar-accent-foreground: #78a2ff;
+    --sidebar-ring: #5386ff;
   }
 
   .theme-success {
@@ -444,6 +448,8 @@
     --muted-foreground: #004415;
     --accent-foreground: #005a1f;
     --destructive: #770034;
+    --input: #007128;
+    --ring: #007128;
     --chart-1: #0624a9;
     --chart-2: #004415;
     --chart-3: #583000;
@@ -451,6 +457,7 @@
     --chart-5: #4a1299;
     --sidebar-primary: #004415;
     --sidebar-accent-foreground: #005a1f;
+    --sidebar-ring: #007128;
   }
 
   .dark .theme-success, .theme-success.dark {
@@ -458,6 +465,8 @@
     --muted-foreground: #83d08e;
     --accent-foreground: #5eb76c;
     --destructive: #ffa6ba;
+    --input: #3c9e50;
+    --ring: #3c9e50;
     --chart-1: #a1bfff;
     --chart-2: #83d08e;
     --chart-3: #ffad5e;
@@ -465,6 +474,7 @@
     --chart-5: #c4b5ff;
     --sidebar-primary: #83d08e;
     --sidebar-accent-foreground: #5eb76c;
+    --sidebar-ring: #3c9e50;
   }
 
   .theme-warning {
@@ -472,6 +482,8 @@
     --muted-foreground: #583000;
     --accent-foreground: #744100;
     --destructive: #770034;
+    --input: #8f5200;
+    --ring: #8f5200;
     --chart-1: #0624a9;
     --chart-2: #004415;
     --chart-3: #583000;
@@ -479,12 +491,14 @@
     --chart-5: #4a1299;
     --sidebar-primary: #583000;
     --sidebar-accent-foreground: #744100;
+    --sidebar-ring: #8f5200;
   }
 
   .dark .theme-warning, .theme-warning.dark {
     --primary: #ffad5e;
     --muted-foreground: #ffad5e;
     --destructive: #ffa6ba;
+    --input: #cc7700;
     --chart-1: #a1bfff;
     --chart-2: #83d08e;
     --chart-3: #ffad5e;
@@ -498,6 +512,8 @@
     --muted-foreground: #770034;
     --accent-foreground: #9c0046;
     --destructive: #770034;
+    --input: #bb1758;
+    --ring: #bb1758;
     --chart-1: #0624a9;
     --chart-2: #004415;
     --chart-3: #583000;
@@ -505,6 +521,7 @@
     --chart-5: #4a1299;
     --sidebar-primary: #770034;
     --sidebar-accent-foreground: #9c0046;
+    --sidebar-ring: #bb1758;
   }
 
   .dark .theme-danger, .theme-danger.dark {
@@ -512,6 +529,8 @@
     --muted-foreground: #ffa6ba;
     --accent-foreground: #ff789c;
     --destructive: #ffa6ba;
+    --input: #f05283;
+    --ring: #f05283;
     --chart-1: #a1bfff;
     --chart-2: #83d08e;
     --chart-3: #ffad5e;
@@ -519,6 +538,7 @@
     --chart-5: #c4b5ff;
     --sidebar-primary: #ffa6ba;
     --sidebar-accent-foreground: #ff789c;
+    --sidebar-ring: #f05283;
   }
 
   .theme-promo {
@@ -526,6 +546,8 @@
     --muted-foreground: #353a44;
     --accent-foreground: #6022c0;
     --destructive: #770034;
+    --input: #5a616e;
+    --ring: #7536e2;
     --chart-1: #0624a9;
     --chart-2: #004415;
     --chart-3: #583000;
@@ -533,6 +555,7 @@
     --chart-5: #4a1299;
     --sidebar-primary: #4a1299;
     --sidebar-accent-foreground: #6022c0;
+    --sidebar-ring: #7536e2;
   }
 
   .dark .theme-promo, .theme-promo.dark {
@@ -540,6 +563,8 @@
     --muted-foreground: #b9bfcb;
     --accent-foreground: #ac94ff;
     --destructive: #ffa6ba;
+    --input: #858c9a;
+    --ring: #9972ff;
     --chart-1: #a1bfff;
     --chart-2: #83d08e;
     --chart-3: #ffad5e;
@@ -547,6 +572,7 @@
     --chart-5: #c4b5ff;
     --sidebar-primary: #c4b5ff;
     --sidebar-accent-foreground: #ac94ff;
+    --sidebar-ring: #9972ff;
   }
 
   .theme-sale {
@@ -554,6 +580,8 @@
     --muted-foreground: #353a44;
     --accent-foreground: #893000;
     --destructive: #770034;
+    --input: #5a616e;
+    --ring: #aa3d00;
     --chart-1: #0624a9;
     --chart-2: #004415;
     --chart-3: #583000;
@@ -561,6 +589,7 @@
     --chart-5: #4a1299;
     --sidebar-primary: #692300;
     --sidebar-accent-foreground: #893000;
+    --sidebar-ring: #aa3d00;
   }
 
   .dark .theme-sale, .theme-sale.dark {
@@ -568,6 +597,7 @@
     --muted-foreground: #b9bfcb;
     --accent-foreground: #ff804c;
     --destructive: #ffa6ba;
+    --input: #858c9a;
     --chart-1: #a1bfff;
     --chart-2: #83d08e;
     --chart-3: #ffad5e;

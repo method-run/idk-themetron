@@ -26,7 +26,7 @@ The grade gap is the smallest difference between two grade numbers that always p
 | Method | Level | Text | Large text | Controls |
 |---|---|---|---|---|
 | WCAG 2 | standard | 50 | 40 | 40 |
-| WCAG 2 | enhanced | 65 | 50 | 40 |
+| WCAG 2 | enhanced | 65 | 50 | 50 |
 | APCA | standard | 85 | 75 | 65 |
 | APCA | enhanced | 95 | 85 | 75 |
 
