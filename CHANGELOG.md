@@ -16,6 +16,8 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 
 ## Unreleased
 
+- **Playground: the framework previews start with Themetron looks.** In the Tokens view, a framework format now shows and downloads its export with the looks. Pick **Colors only** for the colors alone.
+
 ## 0.5.0
 
 Contract 0.5.0.
