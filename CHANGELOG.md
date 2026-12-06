@@ -16,7 +16,15 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 
 ## Unreleased
 
-- **Playground: the framework previews start with Themetron looks.** In the Tokens view, a framework format now shows and downloads its export with the looks. Pick **Colors only** for the colors alone.
+- **Playground: new tabs.** The tabs are Preview, Downloads, and Review. Downloads was Tokens. Review has the ramps, with the accessibility audit under them. The old links still open the right tab. In Downloads, the Format list starts with Frameworks, then Themetron CSS, then Other formats, and Copy, with its name, is in a bar above the code.
+- **Playground: the framework previews start with Themetron looks, and open.** Downloads starts on Tailwind. A framework format shows and downloads its export with the looks, and **Themetron looks** comes first in the switch. Pick **Colors only** for the colors alone. The preview is open at first.
+- **Playground: a round handle on the divider.** Drag it to resize the inputs, or click it to hide or show them. With the inputs hidden, half of it shows at the left edge. On narrow screens, where the output is under the inputs, up and down buttons at the bottom right jump to the top of the inputs, the top of the output, and the bottom of the page.
+- **Playground: with All on in the preview, a new child shows at once,** and the preview scrolls to it.
+- **Playground: your own photo for the backdrop.** With Photo backdrop on, Upload… uses your own photo, kept in this browser only. "Light and dark apart" gives each mode its own photo and sliders.
+- **Playground: no Debug switch in the View menu.** The color-model tools still turn on with a localStorage flag; see `demo/demo.js`.
+- **Playground: a menu of theme sets.** The Theme set button opens a menu with a row for each set, with icons to copy or delete it, and New set at the bottom. Beside the button, icons load a set from a file and download the open set.
+- **Playground: three sections in each theme.** Colors (base, action, and contrast), Type and icons, and Feel. Animation is Motion, an axis of the spider chart and a slider, between Clear and Play, with three stops: None, Fade, and Move. With None, the Play and Energy feels hide. A link switches the feels between the spider chart and the sliders. New sets start with WCAG 2 and OKHSL, and each switch lists its default first. The contrast notes are shorter.
+- **Fix: the Palettes view showed "null"** under the swatch compare bar.
 
 ## 0.5.0
 

@@ -8,8 +8,9 @@ import { parseHex, toHex, srgbToOklch, oklchToSrgb } from '../src/color.js';
 import fontChoices from './font-choices.json';
 import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
 
-// Debug mode, a switch in the View menu, shows tools for comparing color models: HSL in the
-// Color model menu, and every model side by side on the Palettes tab.
+// Debug mode shows tools for comparing color models: HSL in the Color model menu, and every
+// model side by side on the Review tab. It has no switch on the page. To turn it on, run
+// localStorage.setItem('themetron-playground-debug', '1') in the console, and reload.
 const DEBUG_KEY = 'themetron-playground-debug';
 let debug = false;
 try { debug = localStorage.getItem(DEBUG_KEY) === '1'; } catch { /* storage is optional */ }
@@ -50,7 +51,7 @@ const fallbackFor = (family, field) => (field === 'monoFont' ? 'monospace' : FON
 
 const START = {
   selected: ROOT,
-  themes: { [ROOT]: { action: '#0000ee' } },
+  themes: { [ROOT]: { action: '#0000ee', contrast: { method: 'wcag', model: 'okhsl' } } },
 };
 
 const STORE_KEY = 'themetron-playground-v2';
@@ -95,7 +96,7 @@ function saveSets() {
 // ?preset=glass opens the playground with a preset on the root theme, for links and screenshots.
 const askedPreset = new URLSearchParams(location.search).get('preset');
 if (PRESETS[askedPreset]) { state.themes[ROOT].preset = askedPreset; delete state.themes[ROOT].feel; }
-let ui = { view: 'preview', mode: 'both', contrast: 'base', format: 'stylesheet', looks: true, pickA: null, pickB: null };
+let ui = { view: 'preview', mode: 'both', contrast: 'base', format: 'tailwind', looks: true, pickA: null, pickB: null };
 let built = null;
 
 function load(key) {
@@ -174,20 +175,18 @@ function possibleParents(name) {
 }
 
 // The sections of a theme, in order, and the fields that each one sets.
+// Every theme shows Colors. In Colors, a child's base and contrast each have a × to use the
+// parent's.
 const SECTIONS = [
-  ['contrast', 'Contrast', ['contrast']],
-  ['base', 'Base color', ['base']],
-  ['color', 'Action color', ['action']],
-  ['fonts', 'Typography', ['font', 'headingFont', 'monoFont', 'typeVariance']],
-  ['icons', 'Icons', ['icons']],
-  ['animation', 'Animation', ['animation']],
-  ['feel', 'Feel', ['preset', 'feel']],
+  ['colors', 'Colors', ['base', 'action', 'contrast']],
+  ['type', 'Type and icons', ['font', 'headingFont', 'monoFont', 'typeVariance', 'icons']],
+  ['feel', 'Feel', ['preset', 'feel', 'animation']],
 ];
 // Sections that the playground does not show for now. Their values still load and apply.
 const HIDDEN_SECTIONS = [];
 // Sections that a child shows: the ones it overrides, and the ones you just added.
 const added = {};
-const shows = (name, key) => name === ROOT || key === 'color' || (added[name]?.has(key) ?? false) || SECTIONS.find((s) => s[0] === key)[2].some((f) => f in state.themes[name]);
+const shows = (name, key) => name === ROOT || key === 'colors' || (added[name]?.has(key) ?? false) || SECTIONS.find((s) => s[0] === key)[2].some((f) => f in state.themes[name]);
 
 let openCard = state.selected;
 
@@ -217,6 +216,7 @@ function renderThemes() {
 }
 
 function toggleCard(name) {
+  $('#controls').style.paddingBottom = '';
   openCard = openCard === name ? null : name;
   if (openCard) state.selected = name;
   renderThemes();
@@ -251,7 +251,7 @@ function cardBody(name) {
     const head = el('div', { class: 'group-head' },
       el('button', { class: 'section-toggle', type: 'button', 'aria-expanded': String(!closed), onclick: () => toggleSection(key) },
         el('span', { class: 'chev', 'aria-hidden': 'true' }, caret()), el('h2', {}, label)),
-      root || key === 'color' ? null : el('button', { class: 'x', type: 'button', 'aria-label': `Stop overriding ${label.toLowerCase()}`, title: `Use the parent's ${label.toLowerCase()}`, onclick: () => removeSection(name, key) }, '×'));
+      root || key === 'colors' ? null : el('button', { class: 'x', type: 'button', 'aria-label': `Stop overriding ${label.toLowerCase()}`, title: `Use the parent's ${label.toLowerCase()}`, onclick: () => removeSection(name, key) }, '×'));
     parts.push(el('section', { class: `group ${closed ? 'collapsed' : ''}`, 'data-section': key }, head, ...SECTION_CONTROLS[key]()));
   }
   if (missing.length) {
@@ -268,13 +268,25 @@ function cardBody(name) {
   return el('div', { class: 'card-body' }, ...parts.flatMap((p, i) => (i ? [el('hr'), p] : [p])));
 }
 
-// Add an override section, open it, and scroll the inputs pane to it.
+// Add an override section, open it, and scroll it to the top of the inputs pane, after it draws.
 function addSection(name, key) {
   (added[name] ??= new Set()).add(key);
   pane.closedSections = pane.closedSections.filter((k) => k !== key);
   applyPane();
   renderThemes();
-  requestAnimationFrame(() => document.querySelector(`[data-card="${name}"] [data-section="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  requestAnimationFrame(() => requestAnimationFrame(() => scrollToSection(name, key)));
+}
+// A section near the end of the pane has too little below it to reach the top, so the pane gets
+// that much room at the bottom, until a card opens or closes. On narrow screens, the page scrolls.
+function scrollToSection(name, key) {
+  const section = document.querySelector(`[data-card="${name}"] [data-section="${key}"]`);
+  if (!section) return;
+  if (NARROW.matches) { section.scrollIntoView({ block: 'start' }); return; }
+  const box = $('#controls');
+  const top = Math.round(section.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8);
+  const short = top - (box.scrollHeight - box.clientHeight);
+  if (short > 0) box.style.paddingBottom = `${parseFloat(getComputedStyle(box).paddingBottom) + short}px`;
+  box.scrollTo({ top });
 }
 
 // Sections open and close from their heading, for every theme at once.
@@ -511,6 +523,11 @@ function addChild(parent) {
   let i = 1;
   while (!semantic && taken(`child-${i}`)) i++;
   const name = semantic?.name ?? `child-${i}`;
+  // With All on in the preview, the new theme shows too, and the preview scrolls to it.
+  if (!preview.follow && built?.order.every((n) => preview.shown.includes(n))) {
+    preview.shown = [...preview.shown, name];
+    preview.scrollTo = name;
+  }
   state.themes[name] = { parent, action: semantic?.color ?? NEW_COLORS[(i - 1) % NEW_COLORS.length] };
   state.selected = name;
   openCard = name;
@@ -521,12 +538,33 @@ function addChild(parent) {
 // ---- The controls in each section. They change the open theme's own fields.
 
 const FEEL_COUNT = Object.keys(FEELS).length;
-
 // Set one feel as the open theme's own, from a slider or the chart.
 const setOwnFeel = (name, value) => { own().feel = { ...own().feel, [name]: value }; update(); };
 
-// ---- The feel chart: a spider chart of the feels, one spoke each, clockwise from the top in
-// FEELS order. 0 is the middle and 1 the outer ring. Drag a node along its spoke to set that
+// The axes of the chart and the sliders: the feels, and Motion after Clear. Motion is the
+// theme's animation, not a feel, so it has three stops: none, fade, and move. With none, Play
+// and Energy hide, because they tune motion.
+const MOTION = { label: 'Motion', stops: { none: 0, fade: 0.5, move: 1 } };
+const ANIMATIONS = Object.keys(MOTION.stops);
+const MOTION_FEELS = ['playfulness', 'energy'];
+const AXES = Object.keys(FEELS).flatMap((k) => (k === 'clarity' ? [k, 'motion'] : [k]));
+const axesFor = (animation) => AXES.filter((k) => animation !== 'none' || !MOTION_FEELS.includes(k));
+const axisLabel = (name) => (name === 'motion' ? MOTION.label : FEELS[name].label);
+const axisValue = (name, settings) => (name === 'motion' ? MOTION.stops[settings.animation] : settings.feel[name]);
+const ownsAxis = (mine, name) => (name === 'motion' ? 'animation' in mine : ownsFeel(mine, name));
+// The stop nearest a value from 0 to 1.
+const toAnimation = (v) => ANIMATIONS.reduce((best, a) => (Math.abs(MOTION.stops[a] - v) < Math.abs(MOTION.stops[best] - v) ? a : best));
+const axisWord = (name, v) => (name === 'motion' ? toAnimation(v) : feelWord(name, v));
+function setAxis(name, value) {
+  if (name !== 'motion') return setOwnFeel(name, value);
+  const animation = toAnimation(value);
+  if (own().animation === animation) return;
+  own().animation = animation;
+  update();
+}
+
+// ---- The feel chart: a spider chart of the feels that it shows, one spoke each, clockwise from
+// the top in FEELS order. 0 is the middle and 1 the outer ring. Drag a node along its spoke to set that
 // feel, or focus it and use the arrow keys. A filled node is the theme's own feel; a hollow
 // one comes from the parent or the defaults.
 const CHART = { r: 80, label: 100 };
@@ -539,27 +577,27 @@ const svg = (tag, attrs = {}, ...children) => {
   node.append(...children);
   return node;
 };
-// The spoke of the i-th feel: a unit vector, starting straight up.
-const spoke = (i) => {
-  const a = -Math.PI / 2 + (i * 2 * Math.PI) / FEEL_COUNT;
+// The spoke of the i-th of n feels: a unit vector, starting straight up.
+const spoke = (i, n) => {
+  const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
   return [Math.cos(a), Math.sin(a)];
 };
-const at = (i, value, r = CHART.r) => spoke(i).map((u) => round2(u * value * r));
+const at = (i, n, value, r = CHART.r) => spoke(i, n).map((u) => round2(u * value * r));
 const round2 = (n) => Math.round(n * 100) / 100;
-const ringPoints = (value) => Object.keys(FEELS).map((_, i) => at(i, value).join(',')).join(' ');
+const ringPoints = (n, value) => Array.from({ length: n }, (_, i) => at(i, n, value).join(',')).join(' ');
 
-function feelChart() {
-  const names = Object.keys(FEELS);
-  const chart = svg('svg', { class: 'feel-chart', id: 'feel-chart', viewBox: '-170 -118 340 236', role: 'group', 'aria-label': 'Feels chart' });
-  for (const ring of [0.25, 0.5, 0.75, 1]) chart.append(svg('polygon', { class: 'feel-ring', points: ringPoints(ring) }));
-  names.forEach((_, i) => chart.append(svg('line', { class: 'feel-spoke', x1: 0, y1: 0, x2: at(i, 1)[0], y2: at(i, 1)[1] })));
+function feelChart(names) {
+  const n = names.length;
+  const chart = svg('svg', { class: 'feel-chart', id: 'feel-chart', 'data-names': names.join(), viewBox: '-170 -118 340 236', role: 'group', 'aria-label': 'Feels chart' });
+  for (const ring of [0.25, 0.5, 0.75, 1]) chart.append(svg('polygon', { class: 'feel-ring', points: ringPoints(n, ring) }));
+  names.forEach((_, i) => chart.append(svg('line', { class: 'feel-spoke', x1: 0, y1: 0, x2: at(i, n, 1)[0], y2: at(i, n, 1)[1] })));
   chart.append(svg('polygon', { class: 'feel-shape', id: 'feel-shape' }));
   names.forEach((name, i) => {
-    const [ux, uy] = spoke(i);
+    const [ux, uy] = spoke(i, n);
     const [lx, ly] = [ux * CHART.label, uy * CHART.label];
     const anchor = Math.abs(ux) < 0.2 ? 'middle' : ux > 0 ? 'start' : 'end';
     chart.append(svg('text', { class: 'feel-label', x: round2(lx), y: round2(ly + (uy > 0.5 ? 10 : uy < -0.5 ? -4 : 4)), 'text-anchor': anchor },
-      FEELS[name].label, svg('tspan', { class: 'feel-value', id: `chart-value-${name}`, dx: 4 })));
+      axisLabel(name), svg('tspan', { class: 'feel-value', id: `chart-value-${name}`, dx: 4 })));
     // The node's value along its spoke, from a pointer position in the chart's units.
     const valueAt = (e) => {
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(chart.getScreenCTM().inverse());
@@ -567,17 +605,19 @@ function feelChart() {
     };
     const node = svg('g', {
       class: 'feel-node', id: `chart-node-${name}`, tabindex: 0, role: 'slider',
-      'aria-label': FEELS[name].label, 'aria-valuemin': 0, 'aria-valuemax': 1,
-      onpointerdown: (e) => { node.setPointerCapture(e.pointerId); node.classList.add('dragging'); setOwnFeel(name, valueAt(e)); e.preventDefault(); },
-      onpointermove: (e) => { if (node.hasPointerCapture(e.pointerId)) { const v = valueAt(e); if (v !== node._value) setOwnFeel(name, v); } },
+      'aria-label': axisLabel(name), 'aria-valuemin': 0, 'aria-valuemax': 1,
+      onpointerdown: (e) => { node.setPointerCapture(e.pointerId); node.classList.add('dragging'); setAxis(name, valueAt(e)); e.preventDefault(); },
+      onpointermove: (e) => { if (node.hasPointerCapture(e.pointerId)) { const v = valueAt(e); if (v !== node._value) setAxis(name, v); } },
       onpointerup: () => node.classList.remove('dragging'),
       onpointercancel: () => node.classList.remove('dragging'),
       onkeydown: (e) => {
-        const step = { ArrowUp: 0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowLeft: -0.01, PageUp: 0.1, PageDown: -0.1 }[e.key];
-        const to = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : step === undefined ? undefined : round2(Math.min(1, Math.max(0, node._value + step * (e.shiftKey ? 10 : 1))));
+        // Motion moves a whole stop at a time.
+        const unit = name === 'motion' ? 0.5 : 0.01;
+        const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+        const to = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : step === undefined ? undefined : round2(Math.min(1, Math.max(0, node._value + step * unit * (e.shiftKey && name !== 'motion' ? 10 : 1))));
         if (to === undefined) return;
         e.preventDefault();
-        setOwnFeel(name, to);
+        setAxis(name, to);
       },
     }, svg('circle', { class: 'feel-hit', r: 14 }), svg('circle', { class: 'feel-dot', r: 6 }));
     chart.append(node);
@@ -585,31 +625,41 @@ function feelChart() {
   return chart;
 }
 
-// Move the shape and the nodes to the open theme's feels.
-function syncFeelChart(feel, mine) {
-  const names = Object.keys(FEELS);
-  $('#feel-shape').setAttribute('points', names.map((name, i) => at(i, feel[name]).join(',')).join(' '));
+// Move the shape and the nodes to the open theme's feels. A new chart takes the chart's place
+// when the axes that it shows change.
+function syncFeelChart(settings, mine, names) {
+  const feel = Object.fromEntries(names.map((name) => [name, axisValue(name, settings)]));
+  const n = names.length;
+  if ($('#feel-chart').dataset.names !== names.join()) {
+    const chart = feelChart(names);
+    chart.toggleAttribute('hidden', $('#feel-chart').hasAttribute('hidden'));
+    $('#feel-chart').replaceWith(chart);
+  }
+  $('#feel-shape').setAttribute('points', names.map((name, i) => at(i, n, feel[name]).join(',')).join(' '));
   names.forEach((name, i) => {
     const node = $(`#chart-node-${name}`);
     node._value = feel[name];
-    node.setAttribute('transform', `translate(${at(i, feel[name]).join(' ')})`);
+    node.setAttribute('transform', `translate(${at(i, n, feel[name]).join(' ')})`);
     node.setAttribute('aria-valuenow', feel[name]);
-    node.setAttribute('aria-valuetext', `${feelWord(name, feel[name])}, ${feel[name].toFixed(2)}`);
-    node.classList.toggle('own', ownsFeel(mine, name));
-    $(`#chart-value-${name}`).textContent = feel[name].toFixed(2);
+    node.setAttribute('aria-valuetext', name === 'motion' ? axisWord(name, feel[name]) : `${feelWord(name, feel[name])}, ${feel[name].toFixed(2)}`);
+    node.classList.toggle('own', ownsAxis(mine, name));
+    $(`#chart-value-${name}`).textContent = name === 'motion' ? axisWord(name, feel[name]) : feel[name].toFixed(2);
   });
 }
 
-const SECTION_CONTROLS = {
+// A part of a section: a small heading, an optional × at its right, and its controls.
+const subgroup = (title, x, ...children) => el('div', { class: 'subgroup' }, el('div', { class: 'subgroup-head' }, el('h3', {}, title), x), ...children);
+
+const COLOR_CONTROLS = {
   contrast: () => [
-    el('div', { class: 'contrast-row' },
+    el('div', { class: 'model-row' }, el('span', { class: 'font-label' }, 'Method'),
       el('div', { class: 'tm-segmented tm-segmented--sm', id: 'method', role: 'group', 'aria-label': 'Contrast method' })),
     el('div', { class: 'fader-hint', id: 'contrast-note' }),
     el('div', { class: 'model-row' }, el('span', { class: 'font-label' }, 'Color model'),
       el('div', { class: 'tm-segmented tm-segmented--sm', id: 'model', role: 'group', 'aria-label': 'Color model' })),
     el('div', { class: 'fader-hint', id: 'model-note' }),
   ],
-  color: () => [
+  action: () => [
     el('div', { class: 'color-row single' },
       el('input', { type: 'color', id: 'theme-color', 'aria-label': 'Action color', oninput: (e) => { own().action = e.target.value; update(); } }),
       el('span', { class: 'fader-hint', id: 'color-note' },
@@ -637,9 +687,28 @@ const SECTION_CONTROLS = {
   base: () => [
     el('div', { class: 'color-row single' },
       el('input', { type: 'color', id: 'base-color', 'aria-label': 'Base color', oninput: (e) => { own().base = e.target.value; update(); } }),
-      el('span', { class: 'fader-hint', id: 'base-note' })),
+      el('span', { class: 'fader-hint', id: 'base-note' },
+        el('span', { id: 'base-hex' }),
+        el('button', { class: 'x', type: 'button', id: 'base-x', 'aria-label': "Use the parent's base color", title: "Use the parent's base color", onclick: () => { delete own().base; update(); } }, '×'))),
     el('div', { class: 'fader-hint' }, 'For backgrounds, text, borders, and quiet buttons. A gray makes pure grays.'),
   ],
+};
+
+const SECTION_CONTROLS = {
+  // Base, action, and contrast.
+  colors: () => [
+    subgroup('Base', null, ...COLOR_CONTROLS.base()),
+    subgroup('Action', null, ...COLOR_CONTROLS.action()),
+    subgroup('Contrast', el('button', { class: 'x', type: 'button', id: 'contrast-x', 'aria-label': "Use the parent's contrast", title: "Use the parent's contrast", onclick: () => { delete own().contrast; update(); } }, '×'), ...COLOR_CONTROLS.contrast()),
+  ],
+  type: () => [
+    subgroup('Type', null, ...TYPE_CONTROLS.fonts()),
+    subgroup('Icons', null, ...TYPE_CONTROLS.icons()),
+  ],
+  feel: () => feelControls(),
+};
+
+const TYPE_CONTROLS = {
   // Each role is a Google font picker. Empty means the font comes from the parent, or
   // for the root, the browser. "Browser default" turns a parent's web font off, and
   // "Your own font…" opens a dialog for a font file.
@@ -691,55 +760,77 @@ const SECTION_CONTROLS = {
         type: 'button', style: `left: ${((value - ICON_WEIGHT.min) / (ICON_WEIGHT.max - ICON_WEIGHT.min)) * 100}%`, 'data-word': word, onclick: () => setIcons('weight', value),
       }, word)))),
   ],
-  // How parts come and go. The Play and Energy feels tune it.
-  animation: () => [
-    el('div', { class: 'model-row' }, el('span', { class: 'font-label' }, 'Parts'),
-      el('div', { class: 'tm-segmented tm-segmented--sm', id: 'animation', role: 'group', 'aria-label': 'Animation' })),
-    el('div', { class: 'fader-hint', id: 'animation-note' }),
-  ],
-  feel: () => {
-    // Apply a preset: a one-time stamp. It sets every feel as the theme's own, and the theme
-    // keeps no link to the preset. Then each feel can be changed or removed on its own.
-    const stamp = (valueOf, animation) => {
-      // Removed feels stay, so they come back on a branch that has them.
-      const kept = Object.fromEntries(Object.entries(own().feel ?? {}).filter(([k]) => !FEELS[k]));
-      own().feel = { ...kept, ...Object.fromEntries(Object.entries(FEELS).map(([k, spec]) => [k, valueOf(k, spec)])) };
-      delete own().preset;
-      if (animation) own().animation = animation;
-      $('#preset-menu').open = false;
-      update();
-    };
-    return [
-    el('details', { class: 'preset-menu', id: 'preset-menu' },
-      el('summary', { class: 'tm-button tm-button--outline tm-button--sm' }, 'Apply a preset ', caret('down')),
-      el('div', { class: 'preset-list', role: 'menu', 'aria-label': 'Presets' },
-        ...Object.entries(PRESETS).map(([key, p]) => el('button', {
-          type: 'button',
-          role: 'menuitem',
-          'data-preset': key,
-          onclick: () => stamp((k, spec) => p.feel[k] ?? spec.default, p.animation ?? 'move'),
-        }, p.label)),
-        // Every feel at random, in the sliders' steps of 0.01. A playground stamp only: the
-        // engine has no random preset, so a saved theme always builds the same.
-        el('button', { type: 'button', role: 'menuitem', class: 'preset-lucky', onclick: () => stamp(() => Math.round(Math.random() * 100) / 100) }, 'I feel lucky'))),
-    el('div', { class: 'preset-note', id: 'preset-note' }),
-    feelChart(),
-    el('details', { class: 'feels', id: 'feel-details' }, el('summary', {}, 'Adjust the feels'), el('div', { class: 'group', style: 'gap: 16px' }, ...Object.entries(FEELS).map(([name, spec]) => {
-      const setFeel = (v) => setOwnFeel(name, v);
-      return el('div', { class: 'fader', 'data-fader': name },
-        el('div', { class: 'fader-head' }, el('label', { for: `feel-${name}` }, spec.label),
-          el('span', { class: 'fader-right' }, el('output', { id: `out-${name}`, for: `feel-${name}` }),
-            el('button', { class: 'x', type: 'button', id: `feel-x-${name}`, 'aria-label': `Use the parent's ${spec.label.toLowerCase()}`, title: "Use the parent's value", onclick: () => unsetFeel(name) }, '×'))),
-        el('div', { class: 'fader-hint' }, FEEL_HINTS[name]),
-        el('input', { type: 'range', id: `feel-${name}`, min: 0, max: 100, step: 1, oninput: (e) => setFeel(Number(e.target.value) / 100) }),
-        el('div', { class: 'words' }, ...Object.entries(spec.stops).map(([word, value]) => el('button', {
-          type: 'button', style: `left: ${value * 100}%`, 'data-word': word, onclick: () => setFeel(value),
-        }, word))),
-      );
-    }))),
-    ];
-  },
 };
+
+// The feels: a preset, then animation, then the feels as a spider chart or as sliders. The link
+// under the preset swaps the two views.
+function feelControls() {
+  // Apply a preset: a one-time stamp. It sets every feel as the theme's own, and the theme
+  // keeps no link to the preset. Then each feel can be changed or removed on its own.
+  const stamp = (valueOf, animation) => {
+    // Removed feels stay, so they come back on a branch that has them.
+    const kept = Object.fromEntries(Object.entries(own().feel ?? {}).filter(([k]) => !FEELS[k]));
+    own().feel = { ...kept, ...Object.fromEntries(Object.entries(FEELS).map(([k, spec]) => [k, valueOf(k, spec)])) };
+    delete own().preset;
+    if (animation) own().animation = animation;
+    $('#preset-menu').open = false;
+    update();
+  };
+  return [
+  el('details', { class: 'preset-menu', id: 'preset-menu' },
+    el('summary', { class: 'tm-button tm-button--outline tm-button--sm' }, 'Apply a preset ', caret('down')),
+    el('div', { class: 'preset-list', role: 'menu', 'aria-label': 'Presets' },
+      ...Object.entries(PRESETS).map(([key, p]) => el('button', {
+        type: 'button',
+        role: 'menuitem',
+        'data-preset': key,
+        onclick: () => stamp((k, spec) => p.feel[k] ?? spec.default, p.animation ?? 'move'),
+      }, p.label)),
+      // Every feel at random, in the sliders' steps of 0.01. A playground stamp only: the
+      // engine has no random preset, so a saved theme always builds the same.
+      el('button', { type: 'button', role: 'menuitem', class: 'preset-lucky', onclick: () => stamp(() => Math.round(Math.random() * 100) / 100) }, 'I feel lucky'))),
+  el('div', { class: 'preset-note', id: 'preset-note' }),
+  el('button', { class: 'link-btn', type: 'button', id: 'feel-view', onclick: () => { pane.feelView = pane.feelView === 'sliders' ? 'chart' : 'sliders'; applyPane(); renderFeelView(); } }),
+  feelChart(AXES),
+  el('div', { class: 'group feel-sliders', id: 'feel-sliders', style: 'gap: 16px' }, motionFader(), ...Object.entries(FEELS).map(([name, spec]) => {
+    const setFeel = (v) => setOwnFeel(name, v);
+    return el('div', { class: 'fader', 'data-fader': name },
+      el('div', { class: 'fader-head' }, el('label', { for: `feel-${name}` }, spec.label),
+        el('span', { class: 'fader-right' }, el('output', { id: `out-${name}`, for: `feel-${name}` }),
+          el('button', { class: 'x', type: 'button', id: `feel-x-${name}`, 'aria-label': `Use the parent's ${spec.label.toLowerCase()}`, title: "Use the parent's value", onclick: () => unsetFeel(name) }, '×'))),
+      el('div', { class: 'fader-hint' }, FEEL_HINTS[name]),
+      el('input', { type: 'range', id: `feel-${name}`, min: 0, max: 100, step: 1, oninput: (e) => setFeel(Number(e.target.value) / 100) }),
+      el('div', { class: 'words' }, ...Object.entries(spec.stops).map(([word, value]) => el('button', {
+        type: 'button', style: `left: ${value * 100}%`, 'data-word': word, onclick: () => setFeel(value),
+      }, word))),
+    );
+  })),
+  ];
+}
+
+// Motion's slider: three stops, none, fade, and move. It goes after Clear: renderControlsState
+// puts the sliders in the order of the axes.
+function motionFader() {
+  return el('div', { class: 'fader', 'data-fader': 'motion' },
+    el('div', { class: 'fader-head' }, el('label', { for: 'feel-motion' }, MOTION.label),
+      el('span', { class: 'fader-right' }, el('output', { id: 'out-motion', for: 'feel-motion' }),
+        el('button', { class: 'x', type: 'button', id: 'feel-x-motion', 'aria-label': "Use the parent's motion", title: "Use the parent's value", onclick: () => { delete own().animation; update(); } }, '×'))),
+    el('div', { class: 'fader-hint', id: 'animation-note' }),
+    el('input', { type: 'range', id: 'feel-motion', min: 0, max: ANIMATIONS.length - 1, step: 1, oninput: (e) => setAxis('motion', MOTION.stops[ANIMATIONS[e.target.value]]) }),
+    el('div', { class: 'words' }, ...ANIMATIONS.map((word) => el('button', {
+      type: 'button', style: `left: ${MOTION.stops[word] * 100}%`, 'data-word': word, onclick: () => setAxis('motion', MOTION.stops[word]),
+    }, word))));
+}
+
+// Show the spider chart or the sliders, and name the other one on the link.
+function renderFeelView() {
+  if (!$('#feel-view')) return;
+  const sliders = pane.feelView === 'sliders';
+  // An SVG element has no hidden property, so the chart takes the attribute.
+  $('#feel-chart').toggleAttribute('hidden', sliders);
+  $('#feel-sliders').hidden = !sliders;
+  $('#feel-view').textContent = sliders ? 'Show spider chart' : 'Show sliders';
+}
 
 // A feel is the theme's own when it sets it.
 const ownsFeel = (mine, name) => mine.feel?.[name] !== undefined && mine.feel[name] !== INHERIT;
@@ -1007,44 +1098,35 @@ function renderSegs() {
   const seg = (box, options, current, onPick) => box && box.replaceChildren(...options.map(([value, label]) => el('button', {
     type: 'button', 'aria-pressed': String(value === current), onclick: () => onPick(value),
   }, label)));
-  const contrast = built?.themes[state.selected] ? selected().settings.contrast : { method: 'wcag', level: 'standard', model: 'oklch' };
+  const contrast = built?.themes[state.selected] ? selected().settings.contrast : { method: 'wcag', level: 'standard', model: 'okhsl' };
   const setContrast = (key, v) => { own().contrast = { ...own().contrast, [key]: v }; update(); };
   seg($('#method'), [['wcag', 'WCAG 2'], ['apca', 'APCA']], contrast.method, (v) => setContrast('method', v));
   // HSL is hidden unless the theme uses it, or debug mode is on. OKHSL does its job better.
-  const models = [['oklch', 'OKLCH'], ['okhsl', 'OKHSL'], ...(debug || contrast.model === 'hsl' ? [['hsl', 'HSL']] : [])];
+  const models = [['okhsl', 'OKHSL'], ['oklch', 'OKLCH'], ...(debug || contrast.model === 'hsl' ? [['hsl', 'HSL']] : [])];
   seg($('#model'), models, contrast.model, (v) => setContrast('model', v));
   const icons = built?.themes[state.selected] ? selected().settings.icons : null;
   if (icons) {
     seg($('#icon-fill'), [[false, 'Outline'], [true, 'Filled']], icons.fill, (v) => setIcons('fill', v));
   }
-  const animation = built?.themes[state.selected] ? selected().settings.animation : 'move';
-  seg($('#animation'), [['none', 'None'], ['fade', 'Fade'], ['move', 'Move']], animation, (v) => { own().animation = v; update(); });
-  const note = $('#animation-note');
-  if (note) note.textContent = ANIMATION_NOTES[animation];
   seg($('#mode'), [['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']], ui.mode, (v) => { ui.mode = v; renderSegs(); renderView(); });
   seg($('#contrast-view'), [['base', 'Base'], ['more', 'More contrast']], ui.contrast, (v) => { ui.contrast = v; renderSegs(); renderControlsState(); renderView(); });
-  seg($('#debug'), [[false, 'Off'], [true, 'On']], debug, (v) => {
-    debug = v;
-    try { localStorage.setItem(DEBUG_KEY, v ? '1' : '0'); } catch { /* storage is optional */ }
-    update();
-  });
   const modeLabel = { light: 'Light', dark: 'Dark', both: 'Both modes' }[ui.mode];
-  $('#view-summary').textContent = `· ${ui.view === 'tokens' ? 'Both modes' : modeLabel}${ui.contrast === 'more' && ui.view !== 'tokens' ? ' · More contrast' : ''}`;
+  $('#view-summary').textContent = `· ${ui.view === 'downloads' ? 'Both modes' : modeLabel}${ui.contrast === 'more' && ui.view !== 'downloads' ? ' · More contrast' : ''}`;
   // The formats are a grouped dropdown, not buttons: there are too many to fit in a row.
   const format = $('#format');
   if (!format.options.length) format.replaceChildren(...[
-    ['Themetron CSS', [['stylesheet', 'Stylesheet'], ['looks', 'Looks'], ['css', 'CSS tokens']]],
     ['Frameworks', [['tailwind', 'Tailwind'], ['shadcn', 'shadcn/ui'], ['daisyui', 'daisyUI'], ['bootstrap', 'Bootstrap Sass'], ['bootstrap-css', 'Bootstrap CSS'], ['mui', 'MUI']]],
-    ['Data', [['dtcg', 'DTCG JSON'], ['inputs', 'Inputs']]],
+    ['Themetron CSS', [['stylesheet', 'Stylesheet'], ['looks', 'Looks'], ['css', 'CSS tokens']]],
+    ['Other formats', [['dtcg', 'DTCG JSON'], ['inputs', 'Inputs']]],
   ].map(([group, options]) => el('optgroup', { label: group }, ...options.map(([value, label]) => el('option', { value }, label)))));
   format.value = ui.format;
-  seg($('#format-looks'), [[false, 'Colors only'], [true, 'Themetron looks']], ui.looks, (v) => { ui.looks = v; renderSegs(); renderView(); });
+  seg($('#format-looks'), [[true, 'Themetron looks'], [false, 'Colors only']], ui.looks, (v) => { ui.looks = v; renderSegs(); renderView(); });
 }
 
 const MODEL_NOTES = {
-  oklch: 'Ramps keep the hue in OKLCH, so blues stay blue. Grade lightness has an exact formula.',
-  hsl: 'Ramps keep the hue and saturation in HSL, like themetron-3. Hues can shift, and mid grades can look dull or loud.',
-  okhsl: 'Ramps keep the hue in OKLCH, and the key color\'s share of the most color that fits at each grade. So a muted color stays muted, and a vivid one stays vivid, from light to dark.',
+  okhsl: 'A muted color stays muted, and a vivid one stays vivid, at every grade.',
+  oklch: 'Hues stay true, and each grade has an exact lightness.',
+  hsl: 'As in themetron-3. Hues can shift, and mid grades can look dull or loud.',
 };
 
 // True when the feels are a preset's feels with no changes.
@@ -1084,11 +1166,11 @@ function renderControlsState() {
   if ($('#contrast-note')) {
     const t = THRESHOLDS;
     const { method } = settings.contrast;
-    const line = (m, level) => (m === 'wcag' ? `WCAG ${t.wcag[level].text}:1 for text, ${t.wcag[level].ui}:1 for controls` : `APCA Lc ${t.apca[level].text} for text, Lc ${t.apca[level].ui} for controls`);
-    const both = (level) => (method === 'apca' ? `${line('apca', level)}, and never below ${line('wcag', level).replace('WCAG ', 'WCAG 2 ')}` : line(method, level));
+    const pair = (level) => (method === 'wcag' ? `${t.wcag[level].text}:1 and ${t.wcag[level].ui}:1` : `Lc ${t.apca[level].text} and Lc ${t.apca[level].ui}`);
     // Every theme ships both levels: the standard one, and the enhanced one as its more-contrast variant.
-    $('#contrast-note').textContent = `${both('standard')}${'contrast' in mine || isRoot() ? '' : fromParent}. Readers who ask for more contrast get the enhanced level: ${both('enhanced')}.`;
+    $('#contrast-note').textContent = `Text and controls: ${pair('standard')}. More contrast: ${pair('enhanced')}.${method === 'apca' ? ' Never below WCAG 2.' : ''}${'contrast' in mine || isRoot() ? '' : ` From ${theme.parent}.`}`;
     $('#model-note').textContent = MODEL_NOTES[settings.contrast.model];
+    $('#contrast-x').hidden = isRoot() || !('contrast' in mine);
   }
 
   const color = $('#theme-color');
@@ -1119,7 +1201,8 @@ function renderControlsState() {
   const base = $('#base-color');
   if (base) {
     if (document.activeElement !== base) base.value = settings.base;
-    $('#base-note').replaceChildren(el('span', { class: 'base' in mine ? 'own' : '' }, settings.base), 'base' in mine || isRoot() ? '' : fromParent);
+    $('#base-hex').replaceChildren(el('span', { class: 'base' in mine ? 'own' : '' }, settings.base), 'base' in mine || isRoot() ? '' : fromParent);
+    $('#base-x').hidden = isRoot() || !('base' in mine);
   }
 
   for (const [field] of FONT_FIELDS) {
@@ -1168,14 +1251,24 @@ function renderControlsState() {
     // The preset whose feels match these exactly, if any. The menu marks it.
     const match = Object.keys(PRESETS).find((p) => isPresetAsIs({ preset: p, feel: settings.feel }));
     for (const item of document.querySelectorAll('#preset-menu [data-preset]')) item.setAttribute('aria-current', String(item.dataset.preset === match));
-    if (!match) $('#feel-details').open = true;
-    $('#feel-details > summary').textContent = match ? 'Adjust the feels' : 'Feels';
     const mineCount = Object.keys(FEELS).filter((k) => ownsFeel(mine, k)).length;
     const rest = isRoot() ? 'the defaults' : theme.parent;
     $('#preset-note').textContent = `${match ? `Matches ${PRESETS[match].label}.` : 'Custom.'} ${
       mineCount === FEEL_COUNT ? 'Every feel is this theme\'s own.' : mineCount === 0 ? `All feels come from ${rest}.` : `${mineCount} of ${FEEL_COUNT} feels are this theme's own; the rest come from ${rest}.`}`;
-    syncFeelChart(settings.feel, mine);
+    const names = axesFor(settings.animation);
+    syncFeelChart(settings, mine, names);
+    renderFeelView();
+    // The sliders, in the order of the axes.
+    $('#feel-sliders').append(...AXES.map((name) => document.querySelector(`[data-fader="${name}"]`)));
+    const motion = $('[data-fader="motion"]');
+    motion.classList.toggle('own-feel', 'animation' in mine);
+    $('#feel-x-motion').hidden = !('animation' in mine);
+    $('#feel-motion').value = ANIMATIONS.indexOf(settings.animation);
+    $('#out-motion').textContent = settings.animation;
+    $('#animation-note').textContent = ANIMATION_NOTES[settings.animation];
+    for (const b of motion.querySelectorAll('.words button')) b.setAttribute('aria-current', String(b.dataset.word === settings.animation));
     for (const [name, value] of Object.entries(settings.feel)) {
+      document.querySelector(`[data-fader="${name}"]`).hidden = !names.includes(name);
       $(`#feel-${name}`).value = Math.round(value * 100);
       const word = feelWord(name, value);
       $(`#out-${name}`).textContent = `${word} · ${value.toFixed(2)}`;
@@ -1196,16 +1289,17 @@ const themeClass = (name) => `theme-${name}`;
 
 // ---- Views
 
-// Each view has a link: #preview, #palettes, #tokens, or #audit.
-const VIEWS = ['preview', 'palettes', 'tokens', 'audit'];
+// Each view has a link: #preview, #downloads, or #review. The old links still open their view.
+const VIEWS = ['preview', 'downloads', 'review'];
+const OLD_VIEWS = { tokens: 'downloads', palettes: 'review', audit: 'review' };
 function showView(view) {
   ui.view = view;
   for (const t of document.querySelectorAll('[role="tab"][data-view]')) t.setAttribute('aria-selected', String(t.dataset.view === view));
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
   // Tokens hold both modes, so the mode switch does not apply there.
-  $('#mode').hidden = view === 'tokens';
-  $('#menu-contrast').hidden = view === 'tokens';
-  $('#mode-note').hidden = view !== 'tokens';
+  $('#mode').hidden = view === 'downloads';
+  $('#menu-contrast').hidden = view === 'downloads';
+  $('#mode-note').hidden = view !== 'downloads';
   // What the preview shows applies to the Preview tab only.
   $('#preview-bar').hidden = view !== 'preview';
   $('#preview-note').hidden = view === 'preview';
@@ -1238,14 +1332,13 @@ $('#view-menu').addEventListener('toggle', (e) => {
 function renderView() {
   if (!built) return;
   if (ui.view === 'preview') renderPreview();
-  if (ui.view === 'palettes') renderPalettes();
-  if (ui.view === 'tokens') renderTokens();
-  if (ui.view === 'audit') renderAudit();
+  if (ui.view === 'downloads') renderDownloads();
+  if (ui.view === 'review') { renderPalettes(); renderAudit(); }
 }
 
 // Which themes the preview shows. By default it follows the open theme. Picking
 // themes yourself turns that off; "Follow" turns it on again.
-const preview = { follow: true, shown: [], closed: new Set(), compare: 'side', details: { inverted: false, descendants: true } };
+const preview = { follow: true, shown: [], closed: new Set(), compare: 'side', details: { inverted: false, descendants: true }, scrollTo: null };
 function shownThemes() {
   const picked = preview.follow ? [] : built.order.filter((n) => preview.shown.includes(n));
   // If the picked themes were removed or renamed, show the open theme.
@@ -1270,7 +1363,7 @@ function renderPreviewBar() {
     el('span', { class: 'break' }),
     el('button', { class: 'chip', type: 'button', 'aria-pressed': String(pane.grid), title: 'Show the rhythm grid. Shortcut: the period key.', onclick: toggleGrid }, 'Grid ·'),
     el('button', { class: 'chip', type: 'button', 'aria-pressed': String(pane.photo), title: 'Show a photo behind the samples, colored with each theme\'s ramps.', onclick: () => { pane.photo = !pane.photo; applyPane(); renderPreviewBar(); paintPhotos(); applyMedia(); } }, 'Photo backdrop'),
-    ...(pane.photo ? [el('span', { class: 'break' }), ...photoSliders()] : []),
+    ...(pane.photo ? [el('span', { class: 'break' }), ...photoControls()] : []),
   );
 }
 
@@ -1300,20 +1393,48 @@ function renderPreview() {
   }
   paintPhotos();
   applyMedia();
+  if (preview.scrollTo) {
+    const section = box.querySelector(`[data-preview="${preview.scrollTo}"]`);
+    preview.scrollTo = null;
+    if (section) settleScroll(section);
+  }
+}
+// Scroll a section to the top, and keep it there for a moment. Stages that come into view draw
+// at their real height, not their placeholder's, so the page moves under the scroll for a few
+// frames.
+function settleScroll(section, ms = 600) {
+  const end = performance.now() + ms;
+  let want = null;
+  const step = () => {
+    const top = section.getBoundingClientRect().top;
+    if (want === null || Math.abs(top - want) > 2) { section.scrollIntoView({ block: 'start' }); want = section.getBoundingClientRect().top; }
+    if (section.isConnected && performance.now() < end) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ---- Photo backdrop: a photo behind each stage, as a gradient map of that theme's ramps.
 // Each pixel's lightness picks the grade with the same luminance, from the base ramp, the
 // action ramp, or a mix of the two. Contrast and brightness change the lightness first.
 // Each stage draws it on its own canvas. Blur is a CSS filter, so it needs no new image.
-const PHOTO = { hue: 0, blur: 8, contrast: 1, target: 0.5 };
-let photoPixels = null; // the photo's lightness, 0 to 1 (the cube root of its luminance)
-const photoImages = new Map(); // ramps and settings → the colored photo, as ImageData
+// The settings are the same for both modes, or, when split, one set for each mode. Each set can
+// have its own photo, which you upload: it stays in this browser's localStorage, as a small JPEG.
+// It is not in share links or downloads.
+const PHOTO_DEFAULTS = { hue: 0, blur: 8, contrast: 1, target: 0.5 };
+const PHOTO = { split: false, light: { ...PHOTO_DEFAULTS }, dark: { ...PHOTO_DEFAULTS } };
+const PHOTO_KEY = (slot) => `themetron-playground-photo-${slot}`;
+const DEFAULT_PHOTO = new URL('./backdrop.jpg', import.meta.url).href;
+// The settings and photo slot of a mode: light's, unless the modes are split.
+const photoSlot = (mode) => (PHOTO.split && mode === 'dark' ? 'dark' : 'light');
+const photoSettings = (mode) => PHOTO[photoSlot(mode)];
+const photoSrc = (slot) => load(PHOTO_KEY(slot)) ?? DEFAULT_PHOTO;
+const photoPixels = new Map(); // photo source → its lightness, 0 to 1 (the cube root of its luminance)
+const photoImages = new Map(); // photo, ramps, and settings → the colored photo, as ImageData
 
-async function loadPhoto() {
-  if (photoPixels) return photoPixels;
+async function loadPhoto(src) {
+  if (photoPixels.has(src)) return photoPixels.get(src);
   const img = new Image();
-  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = new URL('./backdrop.jpg', import.meta.url).href; });
+  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = src; });
   const w = 960;
   const h = Math.round((img.height * w) / img.width);
   const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -1324,40 +1445,61 @@ async function loadPhoto() {
   const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   for (let i = 0; i < light.length; i++) light[i] = Math.cbrt(0.2126 * lin(data[4 * i]) + 0.7152 * lin(data[4 * i + 1]) + 0.0722 * lin(data[4 * i + 2]));
   // The average lightness, so a target can move the photo's middle where it should be.
-  photoPixels = { w, h, light, mean: light.reduce((sum, v) => sum + v, 0) / light.length };
-  return photoPixels;
+  const pixels = { w, h, light, mean: light.reduce((sum, v) => sum + v, 0) / light.length };
+  photoPixels.set(src, pixels);
+  return pixels;
 }
+
+// Your own photo for a slot: made 960 px wide, and kept as a JPEG. If the browser has no room
+// for it, it still shows until the page reloads.
+async function uploadPhoto(slot, file) {
+  const img = await createImageBitmap(file);
+  const w = Math.min(960, img.width);
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((img.height * w) / img.width) });
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  const url = canvas.toDataURL('image/jpeg', 0.85);
+  try { localStorage.setItem(PHOTO_KEY(slot), JSON.stringify(url)); } catch { uploadedOnly.set(slot, url); }
+  return url;
+}
+const uploadedOnly = new Map(); // slot → a photo that did not fit in localStorage
+function clearPhoto(slot) {
+  uploadedOnly.delete(slot);
+  try { localStorage.removeItem(PHOTO_KEY(slot)); } catch { /* storage is optional */ }
+}
+const slotSrc = (slot) => uploadedOnly.get(slot) ?? photoSrc(slot);
 
 // 1024 colors, one for each lightness: the grade with that luminance, between ramp steps, in
 // linear RGB. Grades of the same number have the same luminance in both ramps, so a linear mix
 // of the two keeps it.
 // The target is the photo's average lightness: 0 is black, 1 is white. Light mode uses it, and
-// dark mode its mirror (1 − target), so one slider sets how far each photo sits from its mode's
-// text. Contrast spreads the photo around that average.
-function photoLut(base, action, mean, target) {
+// dark mode its mirror (1 − target), so a slider sets how far the photo sits from its mode's
+// text, in either mode. Contrast spreads the photo around that average.
+function photoLut(base, action, mean, target, { hue, contrast }) {
   const lin = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   const enc = (c) => Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
   const ramps = [base, action].map((steps) => GRADES.map((g) => lin(steps[g])));
   const lut = new Uint8ClampedArray(1024 * 3);
   for (let i = 0; i < 1024; i++) {
-    const l = Math.min(1, Math.max(0, ((i / 1023 - mean) * PHOTO.contrast) + target));
+    const l = Math.min(1, Math.max(0, ((i / 1023 - mean) * contrast) + target));
     const y = l ** 3;
     const grade = Math.min(100, Math.max(0, (-100 * Math.log((y + 0.05) / 1.05)) / Math.log(21)));
     const k = Math.min(GRADES.length - 2, Math.floor(grade / 5));
     const f = grade / 5 - k;
     const at = (ramp, ch) => ramp[k][ch] * (1 - f) + ramp[k + 1][ch] * f;
-    for (let ch = 0; ch < 3; ch++) lut[3 * i + ch] = enc(at(ramps[0], ch) * (1 - PHOTO.hue) + at(ramps[1], ch) * PHOTO.hue);
+    for (let ch = 0; ch < 3; ch++) lut[3 * i + ch] = enc(at(ramps[0], ch) * (1 - hue) + at(ramps[1], ch) * hue);
   }
   return lut;
 }
 
 async function photoImage(name, mode) {
-  const target = mode === 'dark' ? 1 - PHOTO.target : PHOTO.target;
+  const settings = photoSettings(mode);
+  const src = slotSrc(photoSlot(mode));
+  const target = mode === 'dark' ? 1 - settings.target : settings.target;
   const { base, action } = built.themes[name].palettes;
-  const key = JSON.stringify([base.steps, action.steps, PHOTO.hue, PHOTO.contrast, target]);
+  const key = JSON.stringify([src.length, src.slice(-64), base.steps, action.steps, settings.hue, settings.contrast, target]);
   if (photoImages.has(key)) return photoImages.get(key);
-  const { w, h, light, mean } = await loadPhoto();
-  const lut = photoLut(base.steps, action.steps, mean, target);
+  const { w, h, light, mean } = await loadPhoto(src);
+  const lut = photoLut(base.steps, action.steps, mean, target, settings);
   const out = new ImageData(w, h);
   for (let i = 0; i < light.length; i++) {
     const j = 3 * Math.round(light[i] * 1023);
@@ -1371,7 +1513,7 @@ async function photoImage(name, mode) {
 
 let photoRun = 0;
 async function paintPhotos() {
-  $('#previews').style.setProperty('--photo-blur', `${PHOTO.blur}px`);
+  for (const mode of ['light', 'dark']) $('#previews').style.setProperty(`--photo-blur-${mode}`, `${photoSettings(mode).blur}px`);
   if (!pane.photo) return;
   const run = ++photoRun;
   for (const stage of document.querySelectorAll('#previews .stage[data-stage-theme]')) {
@@ -1386,27 +1528,64 @@ async function paintPhotos() {
   }
 }
 
-// Sliders for the photo. Blur only changes CSS; the others color the photo again, at most once
-// per frame while you drag.
+// The photo's controls: the same for both modes, or apart. Each set has a photo (the default,
+// or your own) and sliders. Blur only changes CSS; the others color the photo again, at most
+// once per frame while you drag.
 let photoFrame = 0;
-function photoSliders() {
-  const slider = (label, key, min, max, step, show) => {
-    const out = el('output', {}, show(PHOTO[key]));
-    const input = el('input', { type: 'range', min, max, step, value: PHOTO[key], 'aria-label': label, oninput: (e) => {
-      PHOTO[key] = Number(e.target.value);
-      out.textContent = show(PHOTO[key]);
-      pane.photoSettings = { ...PHOTO };
-      store(PANE_KEY, pane);
-      cancelAnimationFrame(photoFrame);
-      photoFrame = requestAnimationFrame(paintPhotos);
+const savePhoto = () => { pane.photoSettings = PHOTO; store(PANE_KEY, pane); };
+function photoControls() {
+  const repaint = () => { cancelAnimationFrame(photoFrame); photoFrame = requestAnimationFrame(paintPhotos); };
+  const slider = (slot, label, key, min, max, step, show) => {
+    const out = el('output', {}, show(PHOTO[slot][key]));
+    const input = el('input', { type: 'range', min, max, step, value: PHOTO[slot][key], 'aria-label': PHOTO.split ? `${label}, ${slot} mode` : label, oninput: (e) => {
+      PHOTO[slot][key] = Number(e.target.value);
+      out.textContent = show(PHOTO[slot][key]);
+      savePhoto();
+      repaint();
     } });
     return el('label', { class: 'photo-slider' }, el('span', {}, label), input, out);
   };
+  const photoRow = (slot) => {
+    const own = slotSrc(slot) !== DEFAULT_PHOTO;
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => {
+      const picked = e.target.files[0];
+      if (!picked) return;
+      try { await uploadPhoto(slot, picked); } catch { $('#error').textContent = `${picked.name} is not an image that this browser can open.`; $('#error').hidden = false; return; }
+      renderPreviewBar();
+      paintPhotos();
+    } });
+    return el('div', { class: 'photo-row' }, el('span', {}, 'Photo'),
+      el('button', { class: 'chip', type: 'button', onclick: () => file.click() }, own ? 'Change…' : 'Upload…'),
+      own ? el('button', { class: 'chip', type: 'button', onclick: () => { clearPhoto(slot); renderPreviewBar(); paintPhotos(); } }, 'Use the default') : null,
+      el('span', { class: 'photo-note' }, own ? 'Your photo, in this browser' : 'The default photo'),
+      file);
+  };
+  const set = (slot) => [
+    photoRow(slot),
+    slider(slot, 'Hue', 'hue', 0, 1, 0.05, (v) => (v === 0 ? 'base' : v === 1 ? 'action' : `${Math.round(v * 100)}% action`)),
+    slider(slot, 'Blur', 'blur', 0, 40, 1, (v) => `${v}px`),
+    slider(slot, 'Contrast', 'contrast', 0.2, 2, 0.05, (v) => `${Math.round(v * 100)}%`),
+    slider(slot, 'Brightness', 'target', 0, 1, 0.01, (v) => `${Math.round(v * 100)}%`),
+  ];
+  // Splitting copies the shared set to dark mode, photo too, so nothing changes until you do.
+  const split = (on) => {
+    if (on && !PHOTO.split) {
+      PHOTO.dark = { ...PHOTO.light };
+      clearPhoto('dark');
+      const lightPhoto = uploadedOnly.get('light') ?? load(PHOTO_KEY('light'));
+      if (lightPhoto) { try { localStorage.setItem(PHOTO_KEY('dark'), JSON.stringify(lightPhoto)); } catch { uploadedOnly.set('dark', lightPhoto); } }
+    }
+    PHOTO.split = on;
+    savePhoto();
+    renderPreviewBar();
+    paintPhotos();
+  };
   return [
-    slider('Hue', 'hue', 0, 1, 0.05, (v) => (v === 0 ? 'base' : v === 1 ? 'action' : `${Math.round(v * 100)}% action`)),
-    slider('Blur', 'blur', 0, 40, 1, (v) => `${v}px`),
-    slider('Contrast', 'contrast', 0.2, 2, 0.05, (v) => `${Math.round(v * 100)}%`),
-    slider('Brightness', 'target', 0, 1, 0.01, (v) => `${Math.round(v * 100)}%`),
+    el('div', { class: 'seg photo-split', role: 'group', 'aria-label': 'Photo settings' },
+      ...[[false, 'Same for both modes'], [true, 'Light and dark apart']].map(([v, label]) => el('button', { type: 'button', 'aria-pressed': String(PHOTO.split === v), onclick: () => split(v) }, label))),
+    ...(PHOTO.split
+      ? ['light', 'dark'].flatMap((slot) => [el('span', { class: 'photo-head' }, `${slot === 'light' ? 'Light' : 'Dark'} mode`), ...set(slot)])
+      : set('light')),
   ];
 }
 
@@ -1673,7 +1852,7 @@ function renderPalettes() {
           el('div', { class: 'swatches' }, ...GRADES.map((g) => swatch(row, g, usage(row, mode)))))));
     }),
     compare(),
-    debug ? modelComparison(rows) : null,
+    ...(debug ? [modelComparison(rows)] : []),
   );
 }
 
@@ -1812,7 +1991,7 @@ function renderCode(text) {
 }
 $('#code-more').addEventListener('click', () => { codeOpen = !codeOpen; renderCode($('#code').textContent); });
 
-function renderTokens() {
+function renderDownloads() {
   renderFormatPreview();
   $('#format-note').textContent = (withLooksOn() ? LOOKS_NOTES : FORMAT_NOTES)[ui.format];
   $('#format-looks').hidden = !FRAMEWORKS.includes(ui.format);
@@ -1907,16 +2086,17 @@ const LOOKS_DOWNLOADS = {
   'bootstrap-css': ['themetron.bootstrap-looks.css', 'text/css'],
   mui: ['themetron.looks-for-mui.css', 'text/css'],
 };
-$('#download').addEventListener('click', () => {
-  const [file, type] = (withLooksOn() ? LOOKS_DOWNLOADS : DOWNLOADS)[ui.format];
-  const name = file.replace(/^themetron/, fileStem());
-  const text = ui.format === 'inputs' ? $('#io-text').value : tokenText();
+function saveFile(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = el('a', { href: url, download: name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('#download').addEventListener('click', () => {
+  const [file, type] = (withLooksOn() ? LOOKS_DOWNLOADS : DOWNLOADS)[ui.format];
+  saveFile(file.replace(/^themetron/, fileStem()), ui.format === 'inputs' ? $('#io-text').value : tokenText(), type);
 });
 
 // A share link holds the inputs, compressed, in ?t=. Opening it loads them.
@@ -2039,10 +2219,15 @@ document.addEventListener('keydown', (e) => {
 // ---- The inputs pane: drag or arrow keys to resize, a button to hide it.
 
 const PANE_KEY = 'themetron-playground-pane';
-const pane = { width: 340, collapsed: false, grid: false, photo: false, closedSections: [], ...load(PANE_KEY) };
-// Brightness used to be a shift; it is a target now, so an old saved shift is left out.
-const { brightness: _oldShift, ...savedPhoto } = pane.photoSettings ?? {};
-Object.assign(PHOTO, savedPhoto);
+const pane = { width: 340, collapsed: false, grid: false, photo: false, closedSections: [], feelView: 'chart', ...load(PANE_KEY) };
+// Saved photo settings: one set before the modes could split. Brightness used to be a shift; it
+// is a target now, so an old saved shift is left out.
+{
+  const saved = pane.photoSettings ?? {};
+  const tidyPhoto = ({ brightness: _oldShift, ...rest } = {}) => ({ ...PHOTO_DEFAULTS, ...rest });
+  if ('light' in saved) Object.assign(PHOTO, { split: Boolean(saved.split), light: tidyPhoto(saved.light), dark: tidyPhoto(saved.dark) });
+  else PHOTO.light = tidyPhoto(saved);
+}
 const MIN_W = 260;
 const MAX_W = 640;
 function applyPane() {
@@ -2052,25 +2237,46 @@ function applyPane() {
   app.classList.toggle('collapsed', pane.collapsed);
   $('#previews').classList.toggle('show-grid', pane.grid);
   $('#previews').classList.toggle('photo-backdrop', pane.photo);
-  $('#splitter').setAttribute('aria-valuenow', pane.width);
-  // A chevron on screen, which CSS turns when the pane is hidden. The label says what it does.
+  // The handle says what a click does. While the inputs show, it also resizes them.
   const label = pane.collapsed ? 'Show inputs' : 'Hide inputs';
-  $('#pane-toggle').setAttribute('aria-label', label);
-  $('#pane-toggle').title = label;
-  $('#pane-toggle').setAttribute('aria-expanded', String(!pane.collapsed));
+  $('#pane-handle').setAttribute('aria-label', label);
+  $('#pane-handle').title = pane.collapsed ? 'Show inputs' : 'Drag to resize. Click to hide the inputs.';
+  $('#pane-handle').setAttribute('aria-expanded', String(!pane.collapsed));
   store(PANE_KEY, pane);
 }
-$('#pane-toggle').addEventListener('click', () => { pane.collapsed = !pane.collapsed; applyPane(); });
-const splitter = $('#splitter');
-splitter.addEventListener('pointerdown', (e) => {
-  splitter.setPointerCapture(e.pointerId);
-  splitter.classList.add('dragging');
-  const move = (ev) => { pane.width = ev.clientX - $('.app').getBoundingClientRect().left; applyPane(); };
-  const up = () => { splitter.classList.remove('dragging'); splitter.removeEventListener('pointermove', move); splitter.removeEventListener('pointerup', up); };
-  splitter.addEventListener('pointermove', move);
-  splitter.addEventListener('pointerup', up);
+// Resize the inputs to a pointer's position. Near the window's left edge, they hide, and keep
+// their last width for the next time they show.
+function dragPane(x) {
+  if (x < MIN_W / 2) pane.collapsed = true;
+  else { pane.collapsed = false; pane.width = x; }
+  applyPane();
+}
+// The handle: a drag resizes the inputs, even from hidden, and a click without a drag hides or
+// shows them. From the keyboard, Enter or Space hides or shows them, and the arrow keys resize.
+const handle = $('#pane-handle');
+let handleDragged = false;
+handle.addEventListener('pointerdown', (e) => {
+  handle.setPointerCapture(e.pointerId);
+  const startX = e.clientX;
+  handleDragged = false;
+  const move = (ev) => {
+    if (!handleDragged && Math.abs(ev.clientX - startX) < 4) return;
+    handleDragged = true;
+    handle.classList.add('dragging');
+    dragPane(ev.clientX - $('.app').getBoundingClientRect().left);
+  };
+  const up = () => { handle.classList.remove('dragging'); handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', up);
+  handle.addEventListener('pointercancel', up);
 });
-splitter.addEventListener('keydown', (e) => {
+handle.addEventListener('click', () => {
+  if (handleDragged) { handleDragged = false; return; }
+  pane.collapsed = !pane.collapsed;
+  applyPane();
+});
+handle.addEventListener('keydown', (e) => {
+  if (pane.collapsed) return;
   const step = e.shiftKey ? 64 : 16;
   if (e.key === 'ArrowLeft') pane.width -= step;
   else if (e.key === 'ArrowRight') pane.width += step;
@@ -2080,8 +2286,57 @@ splitter.addEventListener('keydown', (e) => {
   e.preventDefault();
   applyPane();
 });
+const splitter = $('#splitter');
+splitter.addEventListener('pointerdown', (e) => {
+  splitter.setPointerCapture(e.pointerId);
+  splitter.classList.add('dragging');
+  const move = (ev) => dragPane(ev.clientX - $('.app').getBoundingClientRect().left);
+  const up = () => { splitter.classList.remove('dragging'); splitter.removeEventListener('pointermove', move); splitter.removeEventListener('pointerup', up); };
+  splitter.addEventListener('pointermove', move);
+  splitter.addEventListener('pointerup', up);
+});
 
-// ---- Theme sets: open, add, copy, rename, and delete. The open set is saved before you leave it.
+// ---- The jump buttons, on narrow screens, where the output is under the inputs. The stops are
+// the top of the inputs, the top of the output, and the bottom of the page. Up goes to the
+// nearest stop above, and Down to the nearest stop below.
+const NARROW = matchMedia('(max-width: 820px)');
+function jumpStops() {
+  const output = $('.output').getBoundingClientRect().top + scrollY;
+  return [0, Math.round(output), document.documentElement.scrollHeight - innerHeight];
+}
+// While the page scrolls, the preview draws the stages that come into view. The browser would
+// keep what is on screen in place, and the scroll would stop short, so scroll anchoring is off
+// until the jump ends. Then, if the page moved, an instant scroll goes to the stop.
+function jump(dir) {
+  const stops = jumpStops();
+  const y = scrollY;
+  const i = dir < 0 ? stops.findLastIndex((s) => s < y - 2) : stops.findIndex((s) => s > y + 2);
+  if (i < 0) return;
+  const root = document.documentElement;
+  root.style.overflowAnchor = 'none';
+  addEventListener('scrollend', () => {
+    const to = jumpStops()[i];
+    if (Math.abs(scrollY - to) > 2) scrollTo({ top: to });
+    requestAnimationFrame(() => { root.style.overflowAnchor = ''; });
+  }, { once: true });
+  scrollTo({ top: stops[i], behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function renderJump() {
+  if (!NARROW.matches) return;
+  const stops = jumpStops();
+  $('#jump-up').disabled = scrollY <= 2;
+  $('#jump-down').disabled = scrollY >= stops[2] - 2;
+}
+$('#jump-up').addEventListener('click', () => jump(-1));
+$('#jump-down').addEventListener('click', () => jump(1));
+addEventListener('scroll', renderJump, { passive: true });
+addEventListener('resize', renderJump);
+NARROW.addEventListener('change', renderJump);
+// The page grows as views render, so the bottom stop moves.
+new ResizeObserver(renderJump).observe(document.body);
+
+// ---- Theme sets: open, add, copy, rename, delete, load, and download. The open set is saved
+// before you leave it. The picker opens a menu with a row for each set.
 
 function openSet(id) {
   saveSets();
@@ -2105,22 +2360,69 @@ function freeSetName(base) {
   for (let i = 2; names.has(name); i++) name = `${base} ${i}`;
   return name;
 }
+const SET_ICONS = {
+  copy: 'M5.5 5.5h8v8h-8zM10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5',
+  delete: 'M2.5 4.5h11M6.5 4.5v-2h3v2M4 4.5l.7 9h6.6l.7-9M6.75 7v4.5M9.25 7v4.5',
+};
+const setIcon = (name) => svg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, svg('path', { d: SET_ICONS[name] }));
 function renderSets() {
   const ids = Object.keys(sets.list);
-  $('#set-pick').replaceChildren(...ids.map((id) => el('option', { value: id, selected: id === sets.current }, sets.list[id].name)));
+  $('#set-current').textContent = sets.list[sets.current].name;
+  $('#set-list').replaceChildren(...ids.map((id) => {
+    const { name } = sets.list[id];
+    return el('li', {},
+      el('button', { class: 'set-open', type: 'button', 'aria-current': String(id === sets.current), onclick: () => { $('#set-menu').hidePopover(); if (id !== sets.current) openSet(id); } }, name),
+      el('button', { class: 'x', type: 'button', 'aria-label': `Copy ${name}`, title: 'Copy', onclick: () => { $('#set-menu').hidePopover(); copySet(id); } }, setIcon('copy')),
+      el('button', { class: 'x', type: 'button', 'aria-label': `Delete ${name}`, title: ids.length < 2 ? 'The last set stays' : 'Delete', disabled: ids.length < 2, onclick: () => deleteSet(id) }, setIcon('delete')));
+  }));
   if (document.activeElement !== $('#set-name')) $('#set-name').value = sets.list[sets.current].name;
-  $('#set-delete').disabled = ids.length < 2;
 }
-$('#set-pick').addEventListener('change', (e) => openSet(e.target.value));
-$('#set-new').addEventListener('click', () => addSet(freeSetName('New themes')));
-$('#set-copy').addEventListener('click', () => addSet(freeSetName(`${sets.list[sets.current].name} copy`), state));
+function copySet(id) {
+  addSet(freeSetName(`${sets.list[id].name} copy`), id === sets.current ? state : sets.list[id].state);
+}
+function deleteSet(id) {
+  const { name } = sets.list[id];
+  if (Object.keys(sets.list).length < 2 || !confirm(`Delete the theme set "${name}"? This cannot be undone.`)) return;
+  saveSets();
+  delete sets.list[id];
+  if (id === sets.current) {
+    sets.current = Object.keys(sets.list)[0];
+    state = tidy(structuredClone(sets.list[sets.current].state));
+    renderAll();
+  }
+  saveSets();
+  renderSets();
+  $('#set-list .set-open[aria-current="true"]')?.focus();
+}
+// The menu opens under the picker, as wide as it, and stays 16 px inside the window. The open
+// set has focus, and the arrow keys move between the sets and New set.
+$('#set-menu').addEventListener('toggle', (e) => {
+  if (e.newState !== 'open') return;
+  const menu = $('#set-menu');
+  const r = $('#set-pick').getBoundingClientRect();
+  menu.style.width = `${Math.max(r.width, 220)}px`;
+  const left = Math.max(16, Math.min(r.left, innerWidth - 16 - menu.offsetWidth));
+  Object.assign(menu.style, { top: `${r.bottom + 4}px`, left: `${left}px`, right: 'auto' });
+  $('#set-list .set-open[aria-current="true"]')?.focus();
+});
+$('#set-menu').addEventListener('keydown', (e) => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  const items = [...document.querySelectorAll('#set-list .set-open, #set-new')];
+  const i = items.indexOf(document.activeElement);
+  items[(i + step + items.length) % items.length].focus();
+  e.preventDefault();
+});
+$('#set-new').addEventListener('click', () => { $('#set-menu').hidePopover(); addSet(freeSetName('New themes')); });
+// Download the open set as an inputs file, which Load opens again.
+$('#set-export').addEventListener('click', () => saveFile(`${fileStem()}-inputs.json`, `${JSON.stringify(inputsFile(), null, 2)}\n`, 'application/json'));
 $('#set-name').addEventListener('change', (e) => {
   const name = e.target.value.trim();
   if (name) sets.list[sets.current].name = name;
   saveSets();
   renderSets();
 });
-// Import an inputs file, such as a download from the Inputs view, as a new set. The set takes
+// Load an inputs file, such as a set's download, as a new set. The set takes
 // its name from the file: new-themes-inputs.json is "New themes".
 $('#set-import').addEventListener('click', () => $('#set-file').click());
 $('#set-file').addEventListener('change', async (e) => {
@@ -2136,16 +2438,6 @@ $('#set-file').addEventListener('change', async (e) => {
     $('#error').hidden = false;
   }
 });
-$('#set-delete').addEventListener('click', () => {
-  const { name } = sets.list[sets.current];
-  if (Object.keys(sets.list).length < 2 || !confirm(`Delete the theme set "${name}"? This cannot be undone.`)) return;
-  delete sets.list[sets.current];
-  sets.current = Object.keys(sets.list)[0];
-  state = tidy(structuredClone(sets.list[sets.current].state));
-  saveSets();
-  renderSets();
-  renderAll();
-});
 
 function renderAll() {
   previewKey = '';
@@ -2158,9 +2450,10 @@ function renderAll() {
 applyPane();
 renderSets();
 renderAll();
+requestAnimationFrame(renderJump);
 loadUploads();
 loadSharedLink();
-if (VIEWS.includes(location.hash.slice(1))) showView(location.hash.slice(1));
+{ const asked = location.hash.slice(1); const view = OLD_VIEWS[asked] ?? asked; if (VIEWS.includes(view)) showView(view); }
 
 // The preset menu closes when you click outside it, or press Escape.
 document.addEventListener('click', (e) => {
