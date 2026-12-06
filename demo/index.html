@@ -195,14 +195,12 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 v
 .wheel-rim { fill: none; stroke: var(--line); }
 .wheel-arc { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.8; }
 .wheel-spoke { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.5; }
-.wheel-target { fill: none; stroke: var(--panel); stroke-width: 2; filter: drop-shadow(0 0 1px var(--ink)); }
 .wheel-dot { stroke: var(--panel); stroke-width: 2.5; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
-.wheel-dot.wheel-free { stroke-width: 1.5; }
 .wheel-dot.hollow { fill: var(--panel); fill-opacity: 0.35; stroke-width: 2.5; stroke-dasharray: 3 2; filter: none; }
 .wheel-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.wheel-legend[hidden] { display: none; }
 .legend-item { display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; background: none; border-radius: 999px; padding: 1px 8px 1px 4px; font-size: 12px; cursor: pointer; color: inherit; }
 .legend-item:hover { background: var(--hover); }
-.legend-item[aria-current="true"] { border-color: var(--line); font-weight: 600; }
 .legend-item i { width: 10px; height: 10px; border-radius: 50%; background: var(--swatch); }
 .legend-item.hollow { color: var(--muted); }
 .legend-item.hollow i { background: none; border: 1.5px dashed var(--swatch); box-sizing: border-box; }
@@ -516,8 +514,6 @@ td code { font-family: var(--mono); font-size: 12px; }
           <button class="set-pick" id="set-pick" type="button" popovertarget="set-menu" aria-haspopup="true" aria-labelledby="set-label set-current"><span id="set-current"></span> <svg class="caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg></button>
           <button class="small-btn icon-btn" type="button" id="set-import" aria-label="Load a set from a file" title="Load a set from a file"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5v-8M4.5 6 8 2.5 11.5 6M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1"/></svg></button>
           <button class="small-btn icon-btn" type="button" id="set-export" aria-label="Download this set" title="Download this set"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1"/></svg></button>
-          <button class="small-btn icon-btn" type="button" id="undo" aria-label="Undo" title="Undo (⌘Z)" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8h-3"/></svg></button>
-          <button class="small-btn icon-btn" type="button" id="redo" aria-label="Redo" title="Redo (⇧⌘Z)" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8h3"/></svg></button>
           <input type="file" id="set-file" accept=".json,application/json" hidden>
         </div></div>
       <div class="set-menu" id="set-menu" popover role="dialog" aria-label="Theme sets">
@@ -528,7 +524,7 @@ td code { font-family: var(--mono); font-size: 12px; }
         <input id="set-name" spellcheck="false"></div>
       <div class="fader-hint">Sets are saved in this browser. To keep a set, or move it to another browser, download it here, and load the file.</div>
     </div>
-    <section class="group set-colors" id="set-colors" aria-label="Set colors"></section>
+    <section class="group set-colors" id="set-colors" data-section="set-colors" aria-label="Set colors"></section>
     <div class="theme-cards" id="themes"></div>
     <p id="move-help" hidden>Drag to move. Or press Space to lift, the arrow keys to move, and Space to drop.</p>
     <div class="sr-only" id="move-status" aria-live="assertive"></div>

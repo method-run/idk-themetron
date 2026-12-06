@@ -4,7 +4,7 @@ import '../components/components.css';
 import componentsCss from '../components/components.css?raw';
 import looksCss from '../components/looks.css?raw';
 import { combobox } from './combobox.js';
-import { HARMONIES, SPREAD, usesSpread, ruleHues, dragRule, moveAction, STATUS_SLOTS, statusArc, inArc, statusColor, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel } from './helpers.js';
+import { HARMONIES, SPREAD, usesSpread, wheelNodes, dragNode, assignNodes, moveAction, STATUS_SLOTS, statusArc, statusSlotOf, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel } from './helpers.js';
 import { parseHex, toHex, srgbToOklch, oklchToSrgb } from '../src/color.js';
 import fontChoices from './font-choices.json';
 import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, ROOT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
@@ -53,7 +53,7 @@ const fallbackFor = (family, field) => (field === 'monoFont' ? 'monospace' : FON
 const START = {
   selected: ROOT,
   themes: { [ROOT]: { action: '#0000ee', contrast: { method: 'wcag', model: 'okhsl' } } },
-  wheel: { rule: 'complementary', spread: SPREAD.default, follow: true },
+  wheel: { rule: 'complementary', spread: SPREAD.default },
 };
 
 const STORE_KEY = 'themetron-playground-v2';
@@ -68,6 +68,7 @@ function tidy(saved) {
   // The set wheel's rule. Older saves have none.
   s.wheel = { ...START.wheel, ...s.wheel };
   if (!HARMONIES[s.wheel.rule]) s.wheel.rule = START.wheel.rule;
+  delete s.wheel.follow; // status colors no longer have their own switch
   // The playground keeps base and action apart. A saved state with `neutral` or `color` is from
   // version 1 of the inputs, where `color` was the action color only.
   toRoles(s.themes, 1);
@@ -133,34 +134,131 @@ const isRoot = () => state.selected === ROOT;
 
 // ---- Rebuild
 
-let queued = false;
-// How long the last update took, in ms, with the browser's style and layout after it: the
-// wheels use it to choose how often to update during a drag.
+// A worker builds the themes and their CSS, so the page stays free while you drag. The first
+// build after the page loads, or after you open a set, runs on the page, so it does not wait for the
+// worker to start.
+// One build runs at a time. Changes during a build wait, then build together from the newest state.
+const builder = new Worker(new URL('./build-worker.js', import.meta.url), { type: 'module' });
+let building = null; // { id, laps } of the build in the worker
+let buildAgain = false;
+let buildId = 0;
+// How long the page was busy with the last update, in ms, with the browser's work after it, less
+// one idle frame: the wheels use it to choose how often to update during a drag.
 let updateCost = 0;
+let queued = false;
 function update() {
   if (queued) return;
   queued = true;
+  requestAnimationFrame(() => { queued = false; startBuild(); });
+}
+function startBuild() {
+  if (!built) {
+    building = null; // a build from before is out of date
+    buildAgain = false;
+    try { built = buildThemes(rawInputs()); } catch (err) { showBuild({ error: err }); return; }
+    showBuild({ css: toCss(built, { root: false }) });
+    return;
+  }
+  if (building) { buildAgain = true; return; }
+  const t = performance.now();
+  building = { id: ++buildId, moves: wheelRest.moves, laps: PERF && { t } };
+  builder.postMessage({ id: building.id, inputs: rawInputs() });
+}
+builder.onmessage = ({ data }) => {
+  if (data.id !== building?.id) return; // from before a set opened
+  const { laps, moves } = building;
+  lap(laps, 'worker');
+  building = null;
+  const show = () => {
+    if (data.error) showBuild({ error: new InputError(data.error), laps });
+    else { built = data.built; showBuild({ css: data.css, laps }); }
+  };
+  if (!wheelRest.on) show();
+  else if (moves === wheelRest.moves) showAtRest(show);
+  if (buildAgain) { buildAgain = false; startBuild(); }
+};
+
+// A slow wheel drag shows a build only when the wheel rests, so the browser's restyle never stops
+// the wheel while it moves. The drag starts a build after a short rest (SETTLE_MS). The build
+// shows once the wheel has rested for REST_MS. A move before then drops it.
+const SETTLE_MS = 40;
+const REST_MS = 120;
+const wheelRest = { on: false, moves: 0, last: 0, held: null, timer: 0 };
+function showAtRest(show) {
+  const wait = REST_MS - (performance.now() - wheelRest.last);
+  if (wait <= 0) { show(); return; }
+  wheelRest.held = show;
+  wheelRest.timer = setTimeout(() => { wheelRest.held = null; show(); }, wait);
+}
+function wheelMoved() {
+  wheelRest.moves++;
+  wheelRest.last = performance.now();
+  clearTimeout(wheelRest.timer);
+  wheelRest.held = null;
+}
+// When the drag ends, a held build shows at once. A build of the last position shows when it
+// arrives. Otherwise the drag builds again.
+function wheelLetGo() {
+  wheelRest.on = false;
+  clearTimeout(wheelRest.timer);
+  const held = wheelRest.held;
+  wheelRest.held = null;
+  if (held) held();
+  else if (!(building && building.moves === wheelRest.moves)) update();
+}
+const lap = (laps, name) => { if (!laps) return; const now = performance.now(); laps[name] = Math.round(now - laps.t); laps.t = now; };
+// Shows a finished build: saves the state, then writes the CSS and draws the controls and view.
+// A newer change that waits for the worker saves the state itself.
+function showBuild({ css, error, laps }) {
+  if (error) {
+    if (!(error instanceof InputError)) throw error;
+    $('#error').textContent = error.message;
+    $('#error').hidden = false;
+    return;
+  }
+  const t0 = performance.now();
+  // The next frame starts once the browser has styled, laid out, and painted this one. The frame
+  // after it also waits for browser work that runs as a task of its own, between frames.
   requestAnimationFrame(() => {
-    queued = false;
-    const t0 = performance.now();
-    // The next frame starts once the browser has styled, laid out, and painted this one.
-    requestAnimationFrame(() => { updateCost = performance.now() - t0; });
-    try {
-      built = buildThemes(rawInputs());
-      $('#error').hidden = true;
-    } catch (err) {
-      if (!(err instanceof InputError)) throw err;
-      $('#error').textContent = err.message;
-      $('#error').hidden = false;
-      return;
-    }
+    lap(laps, 'browser');
+    requestAnimationFrame(() => {
+      updateCost = performance.now() - t0 - 1000 / 60;
+      if (laps) { lap(laps, 'after'); perfLog(laps, updateCost); }
+    });
+  });
+  $('#error').hidden = true;
+  if (!buildAgain) {
     store(STORE_KEY, state);
     saveSets();
     remember();
-    $('#theme-css').textContent = withUploads(toCss(built, { root: false }));
-    renderControlsState();
-    renderView();
-  });
+  }
+  lap(laps, 'save');
+  $('#theme-css').textContent = withUploads(css);
+  lap(laps, 'css');
+  renderControlsState();
+  renderView();
+  lap(laps, 'render');
+}
+
+// Timing logs for slow updates, with ?perf in the URL. Each update logs its steps, in ms: our
+// code (build, save, css, render), then the browser's style, layout, and paint until the next
+// frame (browser). Long frames log too, so browser work in a separate task after the update shows.
+const PERF = new URLSearchParams(location.search).has('perf');
+function perfLog(laps, total) {
+  const stages = [...document.querySelectorAll('#previews .stages > .stage')];
+  const near = stages.filter((s) => { const r = s.getBoundingClientRect(); return r.bottom > -innerHeight / 2 && r.top < innerHeight * 1.5; });
+  const { t, ...steps } = laps;
+  console.log(`[perf] update ${Math.round(total)} ms: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')} | ${document.querySelectorAll('#previews .theme-preview').length} theme sections, ${stages.length} sample pages, ${near.length} near the screen, ${document.querySelectorAll('*').length} elements, view: ${ui.view}`);
+}
+if (PERF && PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) {
+  new PerformanceObserver((list) => {
+    for (const f of list.getEntries()) {
+      if (f.duration < 50) continue;
+      const script = f.scripts.reduce((sum, s) => sum + s.duration, 0);
+      const style = f.styleAndLayoutStart ? f.startTime + f.duration - f.styleAndLayoutStart : 0;
+      console.log(`[perf] long frame ${Math.round(f.duration)} ms: scripts ${Math.round(script)}, style+layout+paint ${Math.round(style)}, blocking ${Math.round(f.blockingDuration)} | ${f.scripts.map((s) => `${s.invoker} ${Math.round(s.duration)}`).join(', ')}`);
+    }
+  }).observe({ type: 'long-animation-frame', buffered: false });
 }
 
 // ---- The theme tree: one card for each theme. The open card edits that theme.
@@ -715,7 +813,6 @@ const COLOR_CONTROLS = {
 const SECTION_CONTROLS = {
   // From one color, then base, action, and contrast.
   colors: () => [
-    subgroup('Wheel', null, ...themeWheelControls()),
     subgroup('Base', null, ...COLOR_CONTROLS.base()),
     subgroup('Action', null, ...COLOR_CONTROLS.action()),
     subgroup('Contrast', el('button', { class: 'x', type: 'button', id: 'contrast-x', 'aria-label': "Use the parent's contrast", title: "Use the parent's contrast", onclick: () => { delete own().contrast; update(); } }, '×'), ...COLOR_CONTROLS.contrast()),
@@ -751,118 +848,94 @@ const actionOf = (name) => solidOf(inheritedRaw(name, 'action'));
 // Set a theme's action color, and keep its gradient's shape when it has one.
 const setAction = (name, hex) => { state.themes[name].action = moveAction(inheritedRaw(name, 'action'), hex); };
 
-// ---- The set wheel: one dot for each theme's action color. The brand slots (primary, secondary,
-// accent) follow a rule from the primary, which is the root theme. The status slots (danger,
-// warning, success, info) stay in their own arcs of hues. A slot without a theme is a hollow dot:
-// drag it or click it to add the theme. Other themes are small free dots that move alone.
-const BRAND_SLOTS = ['primary', 'secondary', 'accent'];
-const SLOT_COLORS = { accent: '#0f9d8a', ...Object.fromEntries(SEMANTIC_THEMES.map((s) => [s.name, s.color])) };
-const SLOT_ALIASES = Object.fromEntries(SEMANTIC_THEMES.map((s) => [s.name, s.aliases]));
-const slotTheme = (slot) => (slot === 'primary' ? ROOT : [slot, ...(SLOT_ALIASES[slot] ?? [])].find((n) => n in state.themes));
-const slotLabel = (slot) => (slot === 'primary' ? 'Primary' : defaultLabel(slot));
+// ---- The set wheel: one dot for each theme with its own action color. The rule's spokes start
+// at the primary, the root theme. Themes fill the spokes clockwise, and more themes than spokes
+// make fans: see wheelNodes. Status themes (danger, warning, success, info) take the free places
+// nearest their usual hues first. The primary's place is always its own. Each theme keeps its own
+// lightness and takes the primary's saturation.
+// A spoke without a theme is a hollow dot, and so is a status theme that the set does not have, in
+// its arc: drag it or click it to add the theme.
+const SLOT_COLORS = Object.fromEntries(SEMANTIC_THEMES.map((s) => [s.name, s.color]));
+const NEW_NAMES = ['secondary', 'accent', 'tertiary'];
+const statusTheme = (slot) => Object.keys(state.themes).find((n) => statusSlotOf(n) === slot);
+const wheelThemes = () => [ROOT, ...treeOrder().filter((n) => n !== ROOT && state.themes[n].action)];
 
 // A new theme from the wheel. With All on in the preview, it shows there too.
-function addSlotTheme(slot, hex) {
-  state.themes[slot] = { parent: ROOT, action: hex };
-  showNewTheme(slot);
-  return slot;
+function addWheelTheme(name, hex) {
+  state.themes[name] = { parent: ROOT, action: hex };
+  showNewTheme(name);
 }
 
-// The colors the rule gives the brand slots. Each keeps its own lightness.
-function ruleColors() {
+// Where each theme goes: the places, which place each theme takes, and the color at a place.
+function setLayout() {
+  const names = wheelThemes();
   const { rule, spread } = state.wheel;
   const primary = actionOf(ROOT);
+  const nodes = wheelNodes(rule, hueOf(primary), spread, names.length);
+  const at = assignNodes(nodes, names);
   const s = saturationOf(primary);
-  return ruleHues(rule, hueOf(primary), spread).map((h, i) => {
-    if (!i) return primary;
-    const t = slotTheme(BRAND_SLOTS[i]);
-    return atSaturation(lightnessOf(t ? actionOf(t) : primary), s, h);
-  });
+  const colorAt = (i, name) => (i === 0 ? primary : atSaturation(lightnessOf(name ? actionOf(name) : primary), s, nodes[i].hue));
+  const taken = new Set(Object.values(at));
+  return { names, nodes, at, colorAt, empty: nodes.map((_, i) => i).filter((i) => !taken.has(i)) };
 }
-// Where a status slot's color goes: its own color, or its usual one, with the primary's saturation
-// when status colors follow it.
-function statusTarget(slot) {
-  const t = slotTheme(slot);
-  const hex = t ? actionOf(t) : SLOT_COLORS[slot];
-  return state.wheel.follow ? statusColor(slot, hex, saturationOf(actionOf(ROOT))) : hex;
-}
-// Give the rule's colors to the brand slots, and add their themes when the set has none. Status
-// themes take the primary's saturation, when they follow it. Returns true when it added a theme.
+// Give each theme the color at its place.
 function applySet() {
-  let addedTheme = false;
-  ruleColors().forEach((hex, i) => {
-    if (!i) return;
-    const slot = BRAND_SLOTS[i];
-    const t = slotTheme(slot);
-    if (t) setAction(t, hex);
-    else { addSlotTheme(slot, hex); addedTheme = true; }
-  });
-  if (state.wheel.follow) for (const slot of STATUS_SLOTS) { const t = slotTheme(slot); if (t) setAction(t, statusTarget(slot)); }
-  return addedTheme;
+  const { names, at, colorAt } = setLayout();
+  for (const n of names.slice(1)) setAction(n, colorAt(at[n], n));
 }
 
-// The set wheel's dots, from the bottom up. `key` is what a drag moves.
+// The set wheel's dots, from the bottom up. `key` is what a drag moves. A hollow dot has `add`,
+// the name of the theme it adds.
 function setDots() {
-  const rule = ruleColors();
+  const { names, nodes, at, colorAt, empty } = setLayout();
   const dots = [];
-  const used = new Set([ROOT]);
   for (const slot of STATUS_SLOTS) {
-    const t = slotTheme(slot);
-    if (t) used.add(t);
-    dots.push({ key: slot, kind: 'status', hex: t ? actionOf(t) : statusTarget(slot), hollow: !t, label: t ? labelOf(t) : slotLabel(slot) });
+    if (!statusTheme(slot)) dots.push({ key: `add:${slot}`, add: slot, kind: 'status', hex: SLOT_COLORS[slot], hollow: true, label: defaultLabel(slot) });
   }
-  rule.forEach((hex, i) => {
-    if (!i) return;
-    const t = slotTheme(BRAND_SLOTS[i]);
-    if (t) used.add(t);
-    dots.push({ key: BRAND_SLOTS[i], kind: 'brand', hex: t ? actionOf(t) : hex, hollow: !t, label: t ? labelOf(t) : slotLabel(BRAND_SLOTS[i]) });
+  const unused = NEW_NAMES.filter((n) => !(n in state.themes));
+  empty.forEach((i, k) => {
+    const name = unused[k] ?? `color-${i + 1}`;
+    dots.push({ key: `add:${name}`, add: name, place: i, kind: 'brand', hex: colorAt(i), hollow: true, label: defaultLabel(name) });
   });
-  // Every other theme with its own action color moves alone.
-  for (const n of treeOrder()) {
-    if (used.has(n) || !state.themes[n].action) continue;
-    dots.unshift({ key: `free:${n}`, theme: n, kind: 'free', hex: actionOf(n), label: labelOf(n) });
-  }
-  dots.push({ key: 'primary', kind: 'primary', hex: actionOf(ROOT), label: labelOf(ROOT) });
-  return dots;
+  for (const n of names.slice(1)) dots.push({ key: `theme:${n}`, theme: n, place: at[n], kind: statusSlotOf(n) ? 'status' : 'brand', hex: actionOf(n), label: labelOf(n) });
+  dots.push({ key: 'primary', theme: ROOT, place: 0, kind: 'primary', hex: actionOf(ROOT), label: labelOf(ROOT) });
+  return dots.map((d) => ({ ...d, spokeHex: d.place === undefined ? null : colorAt(d.place, d.theme) }));
 }
 
-// Move a dot on the set wheel to a point. Returns true when it added a theme.
+// Move a dot on the set wheel to a point. The primary moves the whole rule, and every drag sets
+// the primary's saturation, the distance from the center. Returns true when it added a theme.
 function dragSetDot(key, x, y) {
   const { h, s } = wheelPolar(x, y);
   const w = state.wheel;
   const primary = actionOf(ROOT);
-  const slot = BRAND_SLOTS.indexOf(key);
-  if (key === 'primary' || (slot > 0 && slot < ruleHues(w.rule, 0, w.spread).length)) {
-    // The primary, or a brand color in the rule: the whole rule moves, and its saturation is the
-    // distance from the center.
-    let hue = h;
-    if (slot > 0) { const next = dragRule(w.rule, slot, h, hueOf(primary), w.spread); hue = next.primaryHue; w.spread = next.spread; }
-    setAction(ROOT, atSaturation(lightnessOf(primary), s, hue));
-    return applySet();
+  if (key.startsWith('add:')) {
+    const name = key.slice('add:'.length);
+    if (!(name in state.themes)) {
+      addWheelTheme(name, atSaturation(lightnessOf(primary), s, h));
+      applySet();
+      return true;
+    }
+    key = `theme:${name}`;
   }
-  if (STATUS_SLOTS.includes(key)) {
-    // A status color moves along its arc. When it follows the primary, its saturation stays.
-    let t = slotTheme(key);
-    const added = !t;
-    if (!t) t = addSlotTheme(key, statusTarget(key));
-    const hex = actionOf(t);
-    setAction(t, atSaturation(lightnessOf(hex), w.follow ? saturationOf(statusTarget(key)) : s, inArc(key, h)));
-    return added;
+  let hue = h;
+  if (key !== 'primary') {
+    const { nodes, at } = setLayout();
+    const i = at[key.slice('theme:'.length)];
+    if (i > 0) { const next = dragNode(w.rule, nodes, i, h, hueOf(primary), w.spread); hue = next.primaryHue; w.spread = next.spread; }
   }
-  const theme = key.slice('free:'.length);
-  setAction(theme, atSaturation(lightnessOf(actionOf(theme)), s, h));
+  setAction(ROOT, atSaturation(lightnessOf(primary), s, hue));
+  applySet();
   return false;
 }
 
 // A wheel: the canvas, the marks on top, and pointer drags. `dots()` lists what can move, and
 // `move(key, x, y)` moves one. A press away from every dot moves `fallback`.
-// The marks follow every move, but the preview rebuilds at most every REBUILD_MS, from the latest
-// colors: a build of every theme takes longer than a frame. When an update is slow, as with many
-// themes in the preview, it would stop the wheel each time, so the preview waits until the pointer
-// rests for REST_MS instead. Letting go always rebuilds.
+// The marks follow every move. When updates are quick, the preview rebuilds at most every
+// REBUILD_MS, from the latest colors. When an update takes longer than SLOW_MS, as with many
+// themes in the preview, the preview waits for the wheel to rest: see wheelRest.
 const REBUILD_MS = 150;
-const SLOW_MS = 50;
-const REST_MS = 120;
+// With ?live in the URL, the preview never waits for a rest, to compare.
+const SLOW_MS = new URLSearchParams(location.search).has('live') ? Infinity : 50;
 function wheelBox(id, { dots, move, fallback, sync }) {
   const box = el('div', { class: 'wheel', id, style: `width:${WHEEL.size}px;height:${WHEEL.size}px` },
     el('canvas', { width: WHEEL.size, height: WHEEL.size, 'aria-hidden': 'true' }),
@@ -877,7 +950,7 @@ function wheelBox(id, { dots, move, fallback, sync }) {
     const addedTheme = move(key, ...at(e));
     sync();
     if (addedTheme) renderThemes();
-    if (updateCost > SLOW_MS) { clearTimeout(pending); pending = setTimeout(rebuild, REST_MS); return; }
+    if (wheelRest.on) { wheelMoved(); clearTimeout(pending); pending = setTimeout(update, SETTLE_MS); return; }
     const wait = REBUILD_MS - (performance.now() - lastBuild);
     if (wait <= 0) rebuild();
     else if (!pending) pending = setTimeout(rebuild, wait);
@@ -891,13 +964,18 @@ function wheelBox(id, { dots, move, fallback, sync }) {
     box.setPointerCapture(e.pointerId);
     box.classList.add('dragging');
     holdStep(true);
+    wheelRest.on = updateCost > SLOW_MS;
+    if (PERF) console.log(`[perf] wheel drag: ${wheelRest.on ? 'waits for rests' : 'live'}, last update ${Math.round(updateCost)} ms`);
     drag(e);
     e.preventDefault();
   });
   box.addEventListener('pointermove', (e) => { if (box.hasPointerCapture(e.pointerId)) drag(e); });
   const end = () => {
     box.classList.remove('dragging');
-    if (pending) rebuild();
+    clearTimeout(pending);
+    if (wheelRest.on) wheelLetGo();
+    else if (pending) rebuild();
+    pending = 0;
     holdStep(false);
   };
   box.addEventListener('pointerup', end);
@@ -905,8 +983,8 @@ function wheelBox(id, { dots, move, fallback, sync }) {
   return box;
 }
 
-// Draw a wheel's marks: spokes, rings where a rule puts colors, arcs at the rim, then the dots.
-function drawMarks(box, { spokes = [], rings = [], arcs = [], dots }) {
+// Draw a wheel's marks: spokes, arcs at the rim, then the dots.
+function drawMarks(box, { spokes = [], arcs = [], dots }) {
   const mid = WHEEL.size / 2;
   const R = WHEEL.r + 5;
   box.querySelector('.wheel-marks').replaceChildren(
@@ -917,13 +995,10 @@ function drawMarks(box, { spokes = [], rings = [], arcs = [], dots }) {
       return svg('path', { class: 'wheel-arc', d: `M${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}`, stroke: hex });
     }),
     ...spokes.map((hex) => { const [x, y] = wheelPoint(hex); return svg('line', { class: 'wheel-spoke', x1: mid, y1: mid, x2: x, y2: y }); }),
-    ...rings.map((hex) => { const [x, y] = wheelPoint(hex); return svg('circle', { class: 'wheel-target', cx: x, cy: y, r: 10 }); }),
     ...dots.map((d) => {
       const [x, y] = wheelPoint(d.hex);
-      const r = { primary: 10, brand: 8, status: 7, free: 5, base: 6 }[d.kind] ?? 8;
-      const shape = d.kind === 'base'
-        ? svg('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 3 })
-        : svg('circle', { cx: x, cy: y, r });
+      const r = { primary: 10, brand: 8, status: 7 }[d.kind] ?? 8;
+      const shape = svg('circle', { cx: x, cy: y, r });
       shape.setAttribute('class', `wheel-dot wheel-${d.kind}${d.hollow ? ' hollow' : ''}`);
       shape.setAttribute(d.hollow ? 'stroke' : 'fill', d.hex);
       shape.append(svg('title', {}, d.hollow ? `${d.label}: drag or click to add` : d.label));
@@ -939,23 +1014,23 @@ function setWheelControls() {
     const k = e.target.closest('[data-key]')?.dataset.key;
     if (!k) return;
     state.wheel.rule = k;
-    if (applySet()) renderThemes();
+    applySet();
     syncSetWheel();
     update();
   });
   const spread = (v) => { state.wheel.spread = v; applySet(); syncSetWheel(); update(); };
-  const follow = (on) => { state.wheel.follow = on; applySet(); syncSetWheel(); update(); };
   return [
-    el('div', { class: 'group-head' }, el('h2', {}, 'Set colors'),
+    el('div', { class: 'group-head' },
+      el('button', { class: 'section-toggle', type: 'button', 'aria-expanded': String(!pane.closedSections.includes('set-colors')), onclick: () => toggleSection('set-colors') },
+        el('span', { class: 'chev', 'aria-hidden': 'true' }, caret()), el('h2', {}, 'Set colors')),
       el('button', { class: 'x dice', type: 'button', 'aria-label': 'Randomize the set colors', title: 'Randomize the set colors', onclick: randomizeSet }, die())),
-    el('div', { class: 'fader-hint' }, "Each dot is a theme's action color. Drag the primary, the big dot, and the rule moves secondary and accent with it. Status colors stay in their arcs. A hollow dot is a theme the set does not have yet."),
+    el('div', { class: 'fader-hint' }, "Each dot is a theme's action color. Drag the primary, the big dot, and every theme follows the rule. More themes than the rule has colors make fans, and Spread sets how wide. Status themes take the places nearest their arcs. A hollow dot is a theme the set does not have yet."),
     box,
     el('div', { class: 'wheel-legend', id: 'set-legend' }),
     rule,
     el('div', { class: 'fader', id: 'set-spread-row' },
       el('div', { class: 'fader-head' }, el('label', { for: 'set-spread' }, 'Spread'), el('output', { id: 'out-set-spread' })),
       el('input', { type: 'range', id: 'set-spread', min: SPREAD.min, max: SPREAD.max, step: 5, oninput: (e) => spread(Number(e.target.value)) })),
-    el('label', { class: 'check-row' }, el('input', { type: 'checkbox', id: 'set-follow', onchange: (e) => follow(e.target.checked) }), 'Status colors are as vivid as the primary'),
   ];
 }
 
@@ -963,75 +1038,31 @@ function syncSetWheel() {
   const box = $('#set-wheel');
   if (!box) return;
   const w = state.wheel;
-  const rule = ruleColors();
   const dots = setDots();
   drawMarks(box, {
-    spokes: rule,
-    rings: rule.slice(1),
+    spokes: dots.filter((d) => d.spokeHex).map((d) => d.spokeHex),
     arcs: STATUS_SLOTS.map((slot) => { const [from, to] = statusArc(slot); return { from, to, hex: SLOT_COLORS[slot] }; }),
     dots,
   });
-  // The legend: one button for each dot: brand, free, then status. A hollow one adds its theme, and the
-  // others open their theme.
-  const order = ['primary', 'secondary', 'accent', ...STATUS_SLOTS];
-  const rank = (d) => (order.includes(d.key) ? order.indexOf(d.key) : 2.5);
-  $('#set-legend').replaceChildren(...[...dots].sort((a, b) => rank(a) - rank(b)).map((d) => {
-    const theme = d.key === 'primary' ? ROOT : d.hollow ? null : d.theme ?? slotTheme(d.key);
-    return el('button', {
-      class: `legend-item ${d.hollow ? 'hollow' : ''}`, type: 'button', 'aria-current': String(theme === openCard),
-      onclick: () => {
-        if (theme) { if (openCard !== theme) toggleCard(theme); return; }
-        // Like + Add a child, the new theme opens.
-        addSlotTheme(d.key, d.hex);
-        state.selected = openCard = d.key;
-        renderThemes();
-        update();
-      },
-    }, el('i', { style: `--swatch: ${d.hex}` }), d.hollow ? `+ ${d.label}` : d.label);
-  }));
+  // Under the wheel: a button for each hollow dot, which adds its theme and opens it, like + Add a
+  // child. Spokes first, then status themes.
+  const adds = dots.filter((d) => d.hollow).sort((a, b) => (a.place ?? 1000) - (b.place ?? 1000));
+  $('#set-legend').hidden = !adds.length;
+  $('#set-legend').replaceChildren(...adds.map((d) => el('button', {
+    class: 'legend-item hollow', type: 'button',
+    onclick: () => {
+      addWheelTheme(d.add, d.hex);
+      applySet();
+      state.selected = openCard = d.add;
+      renderThemes();
+      syncSetWheel();
+      update();
+    },
+  }, el('i', { style: `--swatch: ${d.hex}` }), `+ ${d.label}`)));
   for (const b of document.querySelectorAll('#set-rule [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === w.rule));
-  $('#set-spread-row').hidden = !usesSpread(w.rule);
+  $('#set-spread-row').hidden = !usesSpread(w.rule) && wheelThemes().length <= HARMONIES[w.rule].offsets(w.spread).length;
   $('#set-spread').value = w.spread;
   $('#out-set-spread').textContent = `${w.spread}°`;
-  $('#set-follow').checked = w.follow;
-}
-
-// ---- The theme wheel: this theme's action color (or its gradient's two ends) and its base, the
-// square. A color that the theme takes from its parent is hollow, and a drag makes it its own.
-function themeDots(name) {
-  const t = state.themes[name];
-  const action = inheritedRaw(name, 'action');
-  const ownAction = !!t.action;
-  const dots = [{ key: 'base', kind: 'base', hex: inheritedRaw(name, 'base'), hollow: !t.base, label: 'Base' }];
-  if (typeof action === 'object') {
-    dots.push({ key: 'to', kind: 'brand', hex: action.to, hollow: !ownAction, label: 'Gradient end' });
-    dots.push({ key: 'from', kind: 'primary', hex: action.color, hollow: !ownAction, label: 'Gradient start' });
-  } else dots.push({ key: 'action', kind: 'primary', hex: action, hollow: !ownAction, label: 'Action' });
-  return dots;
-}
-function dragThemeDot(key, x, y) {
-  const name = state.selected;
-  const { h, s } = wheelPolar(x, y);
-  const t = state.themes[name];
-  if (key === 'base') { t.base = atSaturation(lightnessOf(inheritedRaw(name, 'base')), s, h); return false; }
-  const action = inheritedRaw(name, 'action');
-  if (key === 'action') { setAction(name, atSaturation(lightnessOf(action), s, h)); return false; }
-  const field = key === 'from' ? 'color' : 'to';
-  t.action = { ...action, [field]: atSaturation(lightnessOf(action[field]), s, h) };
-  return false;
-}
-function themeWheelControls() {
-  const fallback = () => (typeof inheritedRaw(state.selected, 'action') === 'object' ? 'from' : 'action');
-  return [
-    el('div', { class: 'fader-hint' }, 'Drag the action color, or the two ends of a gradient. The square is the base. Each keeps its lightness: the ramps set it.'),
-    wheelBox('theme-wheel', { dots: () => themeDots(state.selected), move: dragThemeDot, fallback, sync: syncThemeWheel }),
-  ];
-}
-function syncThemeWheel() {
-  const box = $('#theme-wheel');
-  if (!box || !state.themes[state.selected]) return;
-  const dots = themeDots(state.selected);
-  drawMarks(box, { spokes: dots.filter((d) => d.key !== 'base').map((d) => d.hex), dots });
 }
 
 function pairingControls() {
@@ -1052,6 +1083,7 @@ function randomizeSet() {
   Object.assign(state.wheel, { rule: r.rule, spread: r.spread });
   setAction(ROOT, r.action);
   applySet();
+  syncSetWheel();
   renderThemes();
   update();
 }
@@ -1105,7 +1137,6 @@ const snapshot = () => JSON.stringify({ themes: state.themes, wheel: state.wheel
 function remember() {
   if (steps.set !== sets.current) {
     Object.assign(steps, { set: sets.current, undo: [], redo: [], last: snapshot(), open: false });
-    syncHistory();
     return;
   }
   const now = snapshot();
@@ -1119,7 +1150,6 @@ function remember() {
   steps.last = now;
   clearTimeout(steps.timer);
   if (!steps.hold) steps.timer = setTimeout(closeStep, 600);
-  syncHistory();
 }
 function closeStep() { clearTimeout(steps.timer); steps.open = false; }
 // A drag holds its step open until the pointer lets go.
@@ -1141,16 +1171,9 @@ function travel(from, to) {
   if (openCard && !state.themes[openCard]) openCard = state.selected;
   renderThemes();
   update();
-  syncHistory();
 }
 const undo = () => travel(steps.undo, steps.redo);
 const redo = () => travel(steps.redo, steps.undo);
-function syncHistory() {
-  $('#undo').disabled = !steps.undo.length;
-  $('#redo').disabled = !steps.redo.length;
-}
-$('#undo').addEventListener('click', undo);
-$('#redo').addEventListener('click', redo);
 // Cmd+Z and Shift+Cmd+Z (Ctrl on other systems), and Ctrl+Y. A text field keeps its own undo.
 document.addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
@@ -1608,6 +1631,8 @@ function renderControlsState() {
   renderSegs();
   const fails = built.order.flatMap((n) => MODES().flatMap((m) => atLevel(built.themes[n]).modes[m].audit)).filter((a) => a.required && !a.pass).length;
   $('#audit-count').textContent = fails ? ` ${fails}✕` : ' ✓';
+  // The set wheel is for every theme, so it shows whether a theme is open or not.
+  syncSetWheel();
 
   if (openCard !== state.selected) return;
   const theme = selected();
@@ -1702,8 +1727,6 @@ function renderControlsState() {
     for (const b of document.querySelectorAll('#icon-weight ~ .words button')) b.setAttribute('aria-current', String(ICON_WEIGHT_WORDS[b.dataset.word] === weight));
   }
 
-  syncThemeWheel();
-  syncSetWheel();
   syncPairing();
 
   if ($('#preset-menu')) {
@@ -2909,6 +2932,7 @@ function renderAll() {
 applyPane();
 renderSets();
 $('#set-colors').replaceChildren(...setWheelControls());
+$('#set-colors').classList.toggle('collapsed', pane.closedSections.includes('set-colors'));
 renderAll();
 requestAnimationFrame(renderJump);
 loadUploads();
