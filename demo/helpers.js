@@ -2,16 +2,15 @@
 // They only write ordinary inputs (colors, fonts, feels), so the engine and the exports do not
 // know about them. A prototype.
 //
-// - Harmony: the set's brand colors on a wheel (OKLCH hue around, saturation out), at the angles
-//   that a rule sets from the primary, and the status colors, each in its own arc of hues.
+// - Harmony: the set's colors on a wheel (OKLCH hue around, saturation out), at the angles that a
+//   rule sets from the primary. More themes than the rule has colors make fans on its spokes.
 // - Neutral: the base color, as a gray with a little of a hue.
 // - Pairing: a heading font and a body font from two groups of the font list.
 import { parseHex, toHex, srgbToOklch, oklchToSrgb, maxChroma } from '../src/color.js';
 import { SEMANTIC_THEMES } from '../src/inputs.js';
 
-// ---- Harmony rules: hue offsets from the primary color, in degrees, one for each brand slot
-// (primary, secondary, accent). `spread` is the angle that analogous and split rules use.
-// Frameworks have at most three brand slots, so no rule has more than three colors.
+// ---- Harmony rules: hue offsets from the primary color, in degrees, one for each spoke.
+// `spread` is the angle that analogous and split rules use, and it also sets how wide fans are.
 export const HARMONIES = {
   single: { label: 'Single', offsets: () => [0] },
   complementary: { label: 'Complementary', offsets: () => [0, 180] },
@@ -64,18 +63,89 @@ export function moveAction(action, hex) {
   return { ...action, color: hex, to: atSaturation(Lt, saturationOf(action.to) + ds, ht + turn(h0, hueOf(hex))) };
 }
 
-// ---- Status colors: each stays in an arc of hues around its usual color, so danger stays red.
-// By default, their saturation follows the primary's, so a soft brand gets soft status colors.
-// It never goes below a floor, so the colors still read as red, yellow, green, and blue.
+// ---- Fans: when the set has more themes than the rule has spokes, the next themes branch the
+// spokes, clockwise from the primary's spoke, again and again. A spoke with several themes is a
+// fan around the spoke. The rule places the fans' centers. The primary stays where it is, at the
+// first place of its fan, and the fan opens clockwise from it.
+// A fan's themes are `share * room / size` apart, where room is the angle to the nearest other
+// spoke (all the way around for one spoke). So a fan is narrower than `share * room`, and two
+// neighbor fans never overlap. The share grows with the spread.
+const FAN = { min: 0.25, max: 0.9 };
+const fanShare = (spread) => FAN.min + (FAN.max - FAN.min) * clamp((spread - SPREAD.min) / (SPREAD.max - SPREAD.min), 0, 1);
+const spreadOfShare = (share) => SPREAD.min + (SPREAD.max - SPREAD.min) * clamp((share - FAN.min) / (FAN.max - FAN.min), 0, 1);
+
+// The places on the wheel for `count` themes, or for each spoke when there are fewer: the primary
+// first, then clockwise around the spokes. Each place has its hue, its spoke, its place in the fan
+// (branch), the fan's size, and the angle between the fan's themes (step).
+export function wheelNodes(rule, primaryHue, spread, count) {
+  const offsets = HARMONIES[rule].offsets(spread).map(wrap);
+  const n = offsets.length;
+  const total = Math.max(count, n);
+  const sizes = offsets.map((_, k) => Math.ceil((total - k) / n));
+  const room = offsets.map((o, k) => (n === 1 ? 360 : Math.min(...offsets.filter((_, i) => i !== k).map((q) => Math.abs(turn(o, q))))));
+  const share = fanShare(spread);
+  const steps = sizes.map((size, k) => (share * room[k]) / size);
+  const center = primaryHue + ((sizes[0] - 1) / 2) * steps[0];
+  return Array.from({ length: total }, (_, i) => {
+    const spoke = i % n;
+    const branch = Math.floor(i / n);
+    const size = sizes[spoke];
+    const step = steps[spoke];
+    return { hue: wrap(center + offsets[spoke] + (branch - (size - 1) / 2) * step), spoke, branch, size, step, room: room[spoke] };
+  });
+}
+
+// Drag the theme at place `i` to a hue. In the primary's fan, a drag changes how wide the fans
+// are, so it changes the spread. On another spoke, it moves that spoke's fan as dragRule does.
+export function dragNode(rule, nodes, i, hue, primaryHue, spread) {
+  const node = nodes[i];
+  if (node.spoke === 0) {
+    const step = Math.max(0, turn(primaryHue, hue)) / node.branch;
+    return { primaryHue, spread: Math.round(spreadOfShare((step * node.size) / node.room)) };
+  }
+  const first = nodes[0];
+  const center = primaryHue + ((first.size - 1) / 2) * first.step;
+  const spokeHue = hue - (node.branch - (node.size - 1) / 2) * node.step;
+  const next = dragRule(rule, node.spoke, spokeHue, center, spread);
+  return { primaryHue: wrap(next.primaryHue - ((first.size - 1) / 2) * first.step), spread: next.spread };
+}
+
+// ---- Status themes: danger, warning, success, and info, by name or by an alias. Each has its
+// usual hue, and an arc around it that the wheel shows.
 export const STATUS_SLOTS = ['danger', 'warning', 'success', 'info'];
 const STATUS_ARC = 15;
-const STATUS_FLOOR = 0.4;
 export const STATUS_HUES = Object.fromEntries(SEMANTIC_THEMES.filter((s) => STATUS_SLOTS.includes(s.name)).map((s) => [s.name, hueOf(s.color)]));
 export const statusArc = (name) => [STATUS_HUES[name] - STATUS_ARC, STATUS_HUES[name] + STATUS_ARC];
-export const inArc = (name, h) => wrap(STATUS_HUES[name] + clamp(turn(STATUS_HUES[name], h), -STATUS_ARC, STATUS_ARC));
-export function statusColor(name, hex, primarySaturation) {
-  const [L, , h] = lch(hex);
-  return atSaturation(L, Math.max(STATUS_FLOOR, primarySaturation), inArc(name, h));
+const STATUS_NAMES = Object.fromEntries(SEMANTIC_THEMES.filter((s) => STATUS_SLOTS.includes(s.name)).flatMap((s) => [s.name, ...s.aliases].map((n) => [n, s.name])));
+export const statusSlotOf = (name) => STATUS_NAMES[name] ?? null;
+
+// Which place each theme takes. `names` starts with the primary, which always takes the first
+// place. Status themes take the free places nearest their usual hues, the nearest pair first.
+// The other themes then take the free places in order.
+export function assignNodes(nodes, names) {
+  const at = { [names[0]]: 0 };
+  const free = new Set(nodes.map((_, i) => i).slice(1));
+  const status = names.slice(1).filter((n) => statusSlotOf(n));
+  while (status.length && free.size) {
+    let best = null;
+    for (const n of status) {
+      const ideal = STATUS_HUES[statusSlotOf(n)];
+      for (const i of free) {
+        const d = Math.abs(turn(ideal, nodes[i].hue));
+        if (!best || d < best.d) best = { n, i, d };
+      }
+    }
+    at[best.n] = best.i;
+    free.delete(best.i);
+    status.splice(status.indexOf(best.n), 1);
+  }
+  for (const n of names.slice(1)) {
+    if (n in at || !free.size) continue;
+    const i = Math.min(...free);
+    at[n] = i;
+    free.delete(i);
+  }
+  return at;
 }
 
 // ---- The wheel: hue clockwise from the top, and saturation out to the rim. It shows at one
