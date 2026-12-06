@@ -15,7 +15,7 @@ aliases: [Using themetron in a site or library]
 ◐ 66% (12/18) · 1 dropped
 <!-- idk-plans:progress:end -->
 
-> **Status:** contract 0.2.0, first released with package 0.2.0. Until 1.0, a minor version can change stable tokens. Each change is listed in the [changelog](#changelog).
+> **Status:** contract 0.5.1, released with package 0.5.1. Until 1.0, a minor version can change stable tokens. Each change is listed in the [changelog](#changelog).
 
 A **consumer** is a site, a doc generator, or a component library that reads a themetron stylesheet. This page says what a consumer can depend on, and what it must do. If a consumer follows it, every themetron theme set works with it, and you can change themes without changing the consumer.
 
@@ -279,7 +279,7 @@ To release:
 
 This is the changelog of the token contract. The npm package has its own: [CHANGELOG.md](../CHANGELOG.md "changelog").
 
-- **Unreleased:** in the more-contrast variant, the UI tokens get stronger with WCAG 2 too: `fg-base-subtle`, `border-base-strong`, `border-base-field`, and `border-action` now pass 4.5:1 there, not 3:1. WCAG 2 asks 3:1 for non-text parts at every level, so before, these tokens did not change under more contrast. `gap-ui` at the enhanced level is 50, not 40. Values only, so a patch version.
+- **0.5.1:** in the more-contrast variant, the UI tokens get stronger with WCAG 2 too: `fg-base-subtle`, `border-base-strong`, `border-base-field`, and `border-action` now pass 4.5:1 there, not 3:1. WCAG 2 asks 3:1 for non-text parts at every level, so before, these tokens did not change under more contrast. `gap-ui` at the enhanced level is 50, not 40. Values only, so a patch version.
 - **0.5.0:** new experimental tokens `panel-border-normal` and `panel-border-flipped`: twins of `panel-border` for `tm-invert`, as `elevation-1` to `-3` have. An inverted card draws its edge in the page's mode, like its shadow. Additions only, so a minor version.
 - **0.4.0:** the manifest lists the looks under `looks`: each look's class, what it gives, its states, the components that wear it, its Sass mixin and Tailwind utility, and the tokens it reads. The looks are stable: within a major version, each look keeps its class, Sass mixin, Tailwind utility, what it gives, and its states. The tokens that a look reads, and its exact values, can change. At full roundness, the control radii are now `full` (9999px), so a control of any height is a pill. Below full roundness, they are the same. Additions and new values, so a minor version.
 - **0.3.0:** a new color model, `okhsl`, for `contrast.model` in the inputs. New inputs: the `playfulness` and `energy` feels, and `animation` (`none`, `fade`, or `move`). New experimental motion tokens: `duration-xs`, `-sm`, `-md`, and `-lg`, `ease-fade`, the springs `ease-pop` and `ease-arrive` (CSS `linear()` curves) with `duration-pop-*` and `duration-arrive-*`, and `motion-distance`, `-scale`, `-press`, `-stagger`, `-shake`, `-weight`, and `-travel`. Durations and curves now change with the theme. Additions only, so a minor version.
