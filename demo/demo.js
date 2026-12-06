@@ -850,6 +850,9 @@ function dragSetDot(key, x, y) {
 
 // A wheel: the canvas, the marks on top, and pointer drags. `dots()` lists what can move, and
 // `move(key, x, y)` moves one. A press away from every dot moves `fallback`.
+// The marks follow every move, but the preview rebuilds at most every REBUILD_MS, from the latest
+// colors: a build of every theme takes longer than a frame. Letting go always rebuilds.
+const REBUILD_MS = 150;
 function wheelBox(id, { dots, move, fallback, sync }) {
   const box = el('div', { class: 'wheel', id, style: `width:${WHEEL.size}px;height:${WHEEL.size}px` },
     el('canvas', { width: WHEEL.size, height: WHEEL.size, 'aria-hidden': 'true' }),
@@ -857,11 +860,16 @@ function wheelBox(id, { dots, move, fallback, sync }) {
   box.querySelector('canvas').getContext('2d').putImageData(wheelImage(), 0, 0);
   const at = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   let key = null;
+  let lastBuild = 0;
+  let pending = 0;
+  const rebuild = () => { clearTimeout(pending); pending = 0; lastBuild = performance.now(); update(); };
   const drag = (e) => {
     const addedTheme = move(key, ...at(e));
     sync();
     if (addedTheme) renderThemes();
-    update();
+    const wait = REBUILD_MS - (performance.now() - lastBuild);
+    if (wait <= 0) rebuild();
+    else if (!pending) pending = setTimeout(rebuild, wait);
   };
   box.addEventListener('pointerdown', (e) => {
     const [x, y] = at(e);
@@ -876,7 +884,11 @@ function wheelBox(id, { dots, move, fallback, sync }) {
     e.preventDefault();
   });
   box.addEventListener('pointermove', (e) => { if (box.hasPointerCapture(e.pointerId)) drag(e); });
-  const end = () => { box.classList.remove('dragging'); holdStep(false); };
+  const end = () => {
+    box.classList.remove('dragging');
+    if (pending) rebuild();
+    holdStep(false);
+  };
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);
   return box;
