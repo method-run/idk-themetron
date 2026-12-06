@@ -121,10 +121,22 @@ export function minContrast(method, level, purpose) {
 // A short name for a purpose, for the audit: "text", or "text 18px/700".
 export const purposeName = (purpose) => (typeof purpose === 'string' ? purpose : `text ${purpose.size}px/${purpose.weight}`);
 
+// A build measures the same pairs many times: gradeGaps alone tests every pair of grades in
+// every pair of palettes. So each pair's result is kept, up to a limit. Callers spread it,
+// and do not change it.
+const measureCache = new Map();
+const MEASURE_CACHE_MAX = 50000;
+
 export function measure(fgHex, bgHex) {
+  const cacheKey = `${fgHex} ${bgHex}`;
+  const hit = measureCache.get(cacheKey);
+  if (hit) return hit;
   const fg = parseHex(fgHex);
   const bg = parseHex(bgHex);
-  return { wcag: round2(wcagContrast(fg, bg)), apca: round1(apcaContrast(fg, bg)) };
+  const result = { wcag: round2(wcagContrast(fg, bg)), apca: round1(apcaContrast(fg, bg)) };
+  if (measureCache.size >= MEASURE_CACHE_MAX) measureCache.clear();
+  measureCache.set(cacheKey, result);
+  return result;
 }
 
 // Makes a test function for one contrast setting: (fg, bg, purpose) => boolean.
