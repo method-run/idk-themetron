@@ -4,10 +4,10 @@ import '../components/components.css';
 import componentsCss from '../components/components.css?raw';
 import looksCss from '../components/looks.css?raw';
 import { combobox } from './combobox.js';
-import { HARMONIES, SPREAD, usesSpread, harmony, WHEEL, wheelImage, wheelPoint, wheelColor, lightnessOf, MOODS, NEUTRALS, PAIRINGS, rollColors, rollType, rollFeel } from './helpers.js';
+import { HARMONIES, SPREAD, usesSpread, ruleHues, dragRule, moveAction, STATUS_SLOTS, statusArc, inArc, statusColor, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel } from './helpers.js';
 import { parseHex, toHex, srgbToOklch, oklchToSrgb } from '../src/color.js';
 import fontChoices from './font-choices.json';
-import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
+import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, ROOT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
 
 // Debug mode shows tools for comparing color models: HSL in the Color model menu, and every
 // model side by side on the Review tab. It has no switch on the page. To turn it on, run
@@ -53,6 +53,7 @@ const fallbackFor = (family, field) => (field === 'monoFont' ? 'monospace' : FON
 const START = {
   selected: ROOT,
   themes: { [ROOT]: { action: '#0000ee', contrast: { method: 'wcag', model: 'okhsl' } } },
+  wheel: { rule: 'complementary', spread: SPREAD.default, follow: true },
 };
 
 const STORE_KEY = 'themetron-playground-v2';
@@ -64,6 +65,9 @@ function tidy(saved) {
   let s = saved ?? structuredClone(START);
   if (!s.themes?.[ROOT]) s = structuredClone(START);
   if (!s.themes[s.selected]) s.selected = ROOT;
+  // The set wheel's rule. Older saves have none.
+  s.wheel = { ...START.wheel, ...s.wheel };
+  if (!HARMONIES[s.wheel.rule]) s.wheel.rule = START.wheel.rule;
   // The playground keeps base and action apart. A saved state with `neutral` or `color` is from
   // version 1 of the inputs, where `color` was the action color only.
   toRoles(s.themes, 1);
@@ -146,6 +150,7 @@ function update() {
     }
     store(STORE_KEY, state);
     saveSets();
+    remember();
     $('#theme-css').textContent = withUploads(toCss(built, { root: false }));
     renderControlsState();
     renderView();
@@ -233,7 +238,7 @@ function cardBody(name) {
   const nameField = el('div', { class: 'field' }, el('label', { for: 'theme-name' }, 'Name'),
     el('input', { id: 'theme-name', value: labelOf(name), spellcheck: 'false', onchange: (e) => rename(name, e.target.value) }));
   const classHint = el('div', { class: 'fader-hint' }, 'Class: ', el('code', {}, `theme-${name}`), root ? '. The root theme is always "default" in code.' : '. Made from the name.');
-  const diceAll = el('button', { class: 'small-btn dice-all', type: 'button', onclick: () => randomizeTheme(name) }, die(), 'Randomize this theme');
+  const diceAll = el('button', { class: 'small-btn dice-all', type: 'button', onclick: () => randomizeTheme(name) }, die(), root ? 'Randomize the whole set' : 'Randomize this theme');
   if (root) parts.push(el('div', { class: 'group' }, nameField, classHint, diceAll));
   else {
     parts.push(el('div', { class: 'group' },
@@ -520,6 +525,13 @@ document.addEventListener('pointerdown', (e) => { if (lifted && !e.target.closes
 // A new child takes the first semantic theme name that is not taken yet, such as danger or
 // warning, with its suggested color, so a theme set grows toward the themes that most systems
 // need. When all of them are taken, it is child-1, child-2, and so on. Rename it at any time.
+// With All on in the preview, a new theme shows too, and the preview scrolls to it.
+function showNewTheme(name) {
+  if (!preview.follow && built?.order.every((n) => preview.shown.includes(n))) {
+    preview.shown = [...preview.shown, name];
+    preview.scrollTo = name;
+  }
+}
 const NEW_COLORS = ['#d6336c', '#0f9d8a', '#8a4fff', '#f2b705', '#2b8a3e', '#e8590c'];
 function addChild(parent) {
   const taken = (n) => n in state.themes;
@@ -527,11 +539,7 @@ function addChild(parent) {
   let i = 1;
   while (!semantic && taken(`child-${i}`)) i++;
   const name = semantic?.name ?? `child-${i}`;
-  // With All on in the preview, the new theme shows too, and the preview scrolls to it.
-  if (!preview.follow && built?.order.every((n) => preview.shown.includes(n))) {
-    preview.shown = [...preview.shown, name];
-    preview.scrollTo = name;
-  }
+  showNewTheme(name);
   state.themes[name] = { parent, action: semantic?.color ?? NEW_COLORS[(i - 1) % NEW_COLORS.length] };
   state.selected = name;
   openCard = name;
@@ -701,7 +709,7 @@ const COLOR_CONTROLS = {
 const SECTION_CONTROLS = {
   // From one color, then base, action, and contrast.
   colors: () => [
-    subgroup('From one color', null, ...harmonyControls()),
+    subgroup('Wheel', null, ...themeWheelControls()),
     subgroup('Base', null, ...COLOR_CONTROLS.base()),
     subgroup('Action', null, ...COLOR_CONTROLS.action()),
     subgroup('Contrast', el('button', { class: 'x', type: 'button', id: 'contrast-x', 'aria-label': "Use the parent's contrast", title: "Use the parent's contrast", onclick: () => { delete own().contrast; update(); } }, '×'), ...COLOR_CONTROLS.contrast()),
@@ -714,98 +722,293 @@ const SECTION_CONTROLS = {
   feel: () => feelControls(),
 };
 
-// ---- Helpers: start from one color, pick a few choices, or roll dice. They write ordinary
-// inputs, so the exports do not change. The choices themselves (rule, mood, pairing) are the
-// playground's own, for each theme, and are not saved.
+// ---- Helpers: the wheels, the pairings, and the dice. They write ordinary inputs, so the
+// exports do not change. The set wheel's rule is saved with the set, in this browser only. The
+// pairing is the playground's own, for each theme, and is not saved.
 
 const helperChoices = {};
-const choices = (name = state.selected) => (helperChoices[name] ??= { rule: 'complementary', spread: SPREAD.default, mood: 'any', neutral: null, pairing: null });
+const choices = (name = state.selected) => (helperChoices[name] ??= { pairing: null });
 const die = () => svg('svg', { class: 'die', width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'aria-hidden': 'true' },
   svg('rect', { x: 2, y: 2, width: 12, height: 12, rx: 2.5 }),
   ...[[5.2, 5.2], [10.8, 5.2], [8, 8], [5.2, 10.8], [10.8, 10.8]].map(([cx, cy]) => svg('circle', { cx, cy, r: 1.1, fill: 'currentColor', stroke: 'none' })));
 const chipRow = (id, label, options) => el('div', { class: 'helper-row' }, el('span', { class: 'font-label' }, label),
   el('div', { class: 'chips', id, role: 'group', 'aria-label': label }, ...Object.entries(options).map(([key, o]) => el('button', { class: 'chip', type: 'button', 'data-key': key }, o.label))));
 
-// Status children keep their meaning: danger stays red. Harmony colors go to the others.
-const STATUS = new Set(SEMANTIC_THEMES.filter((s) => s.name !== 'secondary').flatMap((s) => [s.name, ...s.aliases]));
-const colorChildren = (name) => treeOrder().filter((n) => state.themes[n]?.parent === name && !STATUS.has(n));
+// A theme's colors from the inputs, not from the build, so the wheels follow a drag at once.
+// A theme without its own value takes its parent's, up to the root's default.
+function inheritedRaw(name, field) {
+  for (let n = name, i = 0; n && i < 50; n = state.themes[n]?.parent, i++) if (state.themes[n]?.[field]) return state.themes[n][field];
+  return ROOT_DEFAULTS[field];
+}
+const solidOf = (action) => (typeof action === 'string' ? action : action.color);
+const actionOf = (name) => solidOf(inheritedRaw(name, 'action'));
+// Set a theme's action color, and keep its gradient's shape when it has one.
+const setAction = (name, hex) => { state.themes[name].action = moveAction(inheritedRaw(name, 'action'), hex); };
 
-// Give the rule's other colors to the theme's children, in tree order. With `add`, add children
-// when there are too few: Secondary, then Accent, Accent 2, and so on.
-function applyHarmony(name, { add = false, action = built.themes[name].settings.action } = {}) {
-  const c = choices(name);
-  const colors = harmony(action, c.rule, c.spread).slice(1);
-  const kids = colorChildren(name);
-  colors.forEach((color, i) => {
-    let kid = kids[i];
-    if (!kid && add) {
-      const free = ['secondary', 'accent', ...Array.from({ length: 8 }, (_, j) => `accent-${j + 2}`)].find((n) => !(n in state.themes));
-      if (!free) return;
-      state.themes[free] = { parent: name };
-      kid = free;
-    }
-    if (kid) state.themes[kid].action = color;
-  });
+// ---- The set wheel: one dot for each theme's action color. The brand slots (primary, secondary,
+// accent) follow a rule from the primary, which is the root theme. The status slots (danger,
+// warning, success, info) stay in their own arcs of hues. A slot without a theme is a hollow dot:
+// drag it or click it to add the theme. Other themes are small free dots that move alone.
+const BRAND_SLOTS = ['primary', 'secondary', 'accent'];
+const SLOT_COLORS = { accent: '#0f9d8a', ...Object.fromEntries(SEMANTIC_THEMES.map((s) => [s.name, s.color])) };
+const SLOT_ALIASES = Object.fromEntries(SEMANTIC_THEMES.map((s) => [s.name, s.aliases]));
+const slotTheme = (slot) => (slot === 'primary' ? ROOT : [slot, ...(SLOT_ALIASES[slot] ?? [])].find((n) => n in state.themes));
+const slotLabel = (slot) => (slot === 'primary' ? 'Primary' : defaultLabel(slot));
+
+// A new theme from the wheel. With All on in the preview, it shows there too.
+function addSlotTheme(slot, hex) {
+  state.themes[slot] = { parent: ROOT, action: hex };
+  showNewTheme(slot);
+  return slot;
 }
 
-function harmonyControls() {
-  const box = el('div', { class: 'wheel', id: 'wheel', style: `width:${WHEEL.size}px;height:${WHEEL.size}px` },
-    el('canvas', { id: 'wheel-canvas', width: WHEEL.size, height: WHEEL.size, 'aria-hidden': 'true' }),
-    svg('svg', { id: 'wheel-marks', width: WHEEL.size, height: WHEEL.size, viewBox: `0 0 ${WHEEL.size} ${WHEEL.size}`, role: 'img', 'aria-label': 'Color wheel' }));
-  // Drag anywhere on the wheel to move the action color. Its lightness stays.
+// The colors the rule gives the brand slots. Each keeps its own lightness.
+function ruleColors() {
+  const { rule, spread } = state.wheel;
+  const primary = actionOf(ROOT);
+  const s = saturationOf(primary);
+  return ruleHues(rule, hueOf(primary), spread).map((h, i) => {
+    if (!i) return primary;
+    const t = slotTheme(BRAND_SLOTS[i]);
+    return atSaturation(lightnessOf(t ? actionOf(t) : primary), s, h);
+  });
+}
+// Where a status slot's color goes: its own color, or its usual one, with the primary's saturation
+// when status colors follow it.
+function statusTarget(slot) {
+  const t = slotTheme(slot);
+  const hex = t ? actionOf(t) : SLOT_COLORS[slot];
+  return state.wheel.follow ? statusColor(slot, hex, saturationOf(actionOf(ROOT))) : hex;
+}
+// Give the rule's colors to the brand slots, and add their themes when the set has none. Status
+// themes take the primary's saturation, when they follow it. Returns true when it added a theme.
+function applySet() {
+  let addedTheme = false;
+  ruleColors().forEach((hex, i) => {
+    if (!i) return;
+    const slot = BRAND_SLOTS[i];
+    const t = slotTheme(slot);
+    if (t) setAction(t, hex);
+    else { addSlotTheme(slot, hex); addedTheme = true; }
+  });
+  if (state.wheel.follow) for (const slot of STATUS_SLOTS) { const t = slotTheme(slot); if (t) setAction(t, statusTarget(slot)); }
+  return addedTheme;
+}
+
+// The set wheel's dots, from the bottom up. `key` is what a drag moves.
+function setDots() {
+  const rule = ruleColors();
+  const dots = [];
+  const used = new Set([ROOT]);
+  for (const slot of STATUS_SLOTS) {
+    const t = slotTheme(slot);
+    if (t) used.add(t);
+    dots.push({ key: slot, kind: 'status', hex: t ? actionOf(t) : statusTarget(slot), hollow: !t, label: t ? labelOf(t) : slotLabel(slot) });
+  }
+  rule.forEach((hex, i) => {
+    if (!i) return;
+    const t = slotTheme(BRAND_SLOTS[i]);
+    if (t) used.add(t);
+    dots.push({ key: BRAND_SLOTS[i], kind: 'brand', hex: t ? actionOf(t) : hex, hollow: !t, label: t ? labelOf(t) : slotLabel(BRAND_SLOTS[i]) });
+  });
+  // Every other theme with its own action color moves alone.
+  for (const n of treeOrder()) {
+    if (used.has(n) || !state.themes[n].action) continue;
+    dots.unshift({ key: `free:${n}`, theme: n, kind: 'free', hex: actionOf(n), label: labelOf(n) });
+  }
+  dots.push({ key: 'primary', kind: 'primary', hex: actionOf(ROOT), label: labelOf(ROOT) });
+  return dots;
+}
+
+// Move a dot on the set wheel to a point. Returns true when it added a theme.
+function dragSetDot(key, x, y) {
+  const { h, s } = wheelPolar(x, y);
+  const w = state.wheel;
+  const primary = actionOf(ROOT);
+  const slot = BRAND_SLOTS.indexOf(key);
+  if (key === 'primary' || (slot > 0 && slot < ruleHues(w.rule, 0, w.spread).length)) {
+    // The primary, or a brand color in the rule: the whole rule moves, and its saturation is the
+    // distance from the center.
+    let hue = h;
+    if (slot > 0) { const next = dragRule(w.rule, slot, h, hueOf(primary), w.spread); hue = next.primaryHue; w.spread = next.spread; }
+    setAction(ROOT, atSaturation(lightnessOf(primary), s, hue));
+    return applySet();
+  }
+  if (STATUS_SLOTS.includes(key)) {
+    // A status color moves along its arc. When it follows the primary, its saturation stays.
+    let t = slotTheme(key);
+    const added = !t;
+    if (!t) t = addSlotTheme(key, statusTarget(key));
+    const hex = actionOf(t);
+    setAction(t, atSaturation(lightnessOf(hex), w.follow ? saturationOf(statusTarget(key)) : s, inArc(key, h)));
+    return added;
+  }
+  const theme = key.slice('free:'.length);
+  setAction(theme, atSaturation(lightnessOf(actionOf(theme)), s, h));
+  return false;
+}
+
+// A wheel: the canvas, the marks on top, and pointer drags. `dots()` lists what can move, and
+// `move(key, x, y)` moves one. A press away from every dot moves `fallback`.
+function wheelBox(id, { dots, move, fallback, sync }) {
+  const box = el('div', { class: 'wheel', id, style: `width:${WHEEL.size}px;height:${WHEEL.size}px` },
+    el('canvas', { width: WHEEL.size, height: WHEEL.size, 'aria-hidden': 'true' }),
+    svg('svg', { class: 'wheel-marks', width: WHEEL.size, height: WHEEL.size, viewBox: `0 0 ${WHEEL.size} ${WHEEL.size}`, role: 'img', 'aria-label': 'Color wheel' }));
+  box.querySelector('canvas').getContext('2d').putImageData(wheelImage(), 0, 0);
   const at = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const set = (e) => { own().action = wheelColor(...at(e), lightnessOf(selected().settings.action)); update(); };
-  box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); set(e); e.preventDefault(); });
-  box.addEventListener('pointermove', (e) => { if (box.hasPointerCapture(e.pointerId)) set(e); });
-  const rule = chipRow('harmony-rule', 'Rule', HARMONIES);
-  rule.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().rule = k; renderControlsState(); } });
-  const mood = chipRow('harmony-mood', 'Mood', MOODS);
-  mood.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().mood = k; randomizeColors(state.selected); } });
-  const neutral = chipRow('harmony-neutral', 'Neutral', NEUTRALS);
-  neutral.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().neutral = k; own().base = NEUTRALS[k].base(selected().settings.action); update(); } });
+  let key = null;
+  const drag = (e) => {
+    const addedTheme = move(key, ...at(e));
+    sync();
+    if (addedTheme) renderThemes();
+    update();
+  };
+  box.addEventListener('pointerdown', (e) => {
+    const [x, y] = at(e);
+    // The nearest dot within reach, and the top one when two overlap.
+    let best = 14;
+    key = fallback();
+    for (const d of dots()) { const [dx, dy] = wheelPoint(d.hex); const dist = Math.hypot(dx - x, dy - y); if (dist <= best) { best = dist; key = d.key; } }
+    box.setPointerCapture(e.pointerId);
+    box.classList.add('dragging');
+    holdStep(true);
+    drag(e);
+    e.preventDefault();
+  });
+  box.addEventListener('pointermove', (e) => { if (box.hasPointerCapture(e.pointerId)) drag(e); });
+  const end = () => { box.classList.remove('dragging'); holdStep(false); };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  return box;
+}
+
+// Draw a wheel's marks: spokes, rings where a rule puts colors, arcs at the rim, then the dots.
+function drawMarks(box, { spokes = [], rings = [], arcs = [], dots }) {
+  const mid = WHEEL.size / 2;
+  const R = WHEEL.r + 5;
+  box.querySelector('.wheel-marks').replaceChildren(
+    svg('circle', { class: 'wheel-rim', cx: mid, cy: mid, r: WHEEL.r }),
+    ...arcs.map(({ from, to, hex }) => {
+      const [x1, y1] = wheelAt(from, 1, R);
+      const [x2, y2] = wheelAt(to, 1, R);
+      return svg('path', { class: 'wheel-arc', d: `M${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}`, stroke: hex });
+    }),
+    ...spokes.map((hex) => { const [x, y] = wheelPoint(hex); return svg('line', { class: 'wheel-spoke', x1: mid, y1: mid, x2: x, y2: y }); }),
+    ...rings.map((hex) => { const [x, y] = wheelPoint(hex); return svg('circle', { class: 'wheel-target', cx: x, cy: y, r: 10 }); }),
+    ...dots.map((d) => {
+      const [x, y] = wheelPoint(d.hex);
+      const r = { primary: 10, brand: 8, status: 7, free: 5, base: 6 }[d.kind] ?? 8;
+      const shape = d.kind === 'base'
+        ? svg('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 3 })
+        : svg('circle', { cx: x, cy: y, r });
+      shape.setAttribute('class', `wheel-dot wheel-${d.kind}${d.hollow ? ' hollow' : ''}`);
+      shape.setAttribute(d.hollow ? 'stroke' : 'fill', d.hex);
+      shape.append(svg('title', {}, d.hollow ? `${d.label}: drag or click to add` : d.label));
+      return shape;
+    }),
+  );
+}
+
+function setWheelControls() {
+  const box = wheelBox('set-wheel', { dots: setDots, move: dragSetDot, fallback: () => 'primary', sync: syncSetWheel });
+  const rule = chipRow('set-rule', 'Rule', HARMONIES);
+  rule.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-key]')?.dataset.key;
+    if (!k) return;
+    state.wheel.rule = k;
+    if (applySet()) renderThemes();
+    syncSetWheel();
+    update();
+  });
+  const spread = (v) => { state.wheel.spread = v; applySet(); syncSetWheel(); update(); };
+  const follow = (on) => { state.wheel.follow = on; applySet(); syncSetWheel(); update(); };
   return [
-    el('div', { class: 'fader-hint' }, 'Drag on the wheel to pick the action color: hue around, and how vivid out to the rim. It keeps its lightness. The rule puts the other colors at fixed angles from it.'),
+    el('div', { class: 'group-head' }, el('h2', {}, 'Set colors'),
+      el('button', { class: 'x dice', type: 'button', 'aria-label': 'Randomize the set colors', title: 'Randomize the set colors', onclick: randomizeSet }, die())),
+    el('div', { class: 'fader-hint' }, "Each dot is a theme's action color. Drag the primary, the big dot, and the rule moves secondary and accent with it. Status colors stay in their arcs. A hollow dot is a theme the set does not have yet."),
     box,
+    el('div', { class: 'wheel-legend', id: 'set-legend' }),
     rule,
-    el('div', { class: 'fader', id: 'harmony-spread-row' },
-      el('div', { class: 'fader-head' }, el('label', { for: 'harmony-spread' }, 'Spread'), el('output', { id: 'out-harmony-spread' })),
-      el('input', { type: 'range', id: 'harmony-spread', min: SPREAD.min, max: SPREAD.max, step: 5, oninput: (e) => { choices().spread = Number(e.target.value); renderControlsState(); } })),
-    el('div', { class: 'helper-actions' },
-      el('button', { class: 'small-btn', type: 'button', onclick: () => { applyHarmony(state.selected, { add: true }); renderThemes(); update(); } }, 'Give the colors to children'),
-      el('span', { class: 'fader-hint', id: 'harmony-note' })),
-    mood,
-    neutral,
+    el('div', { class: 'fader', id: 'set-spread-row' },
+      el('div', { class: 'fader-head' }, el('label', { for: 'set-spread' }, 'Spread'), el('output', { id: 'out-set-spread' })),
+      el('input', { type: 'range', id: 'set-spread', min: SPREAD.min, max: SPREAD.max, step: 5, oninput: (e) => spread(Number(e.target.value)) })),
+    el('label', { class: 'check-row' }, el('input', { type: 'checkbox', id: 'set-follow', onchange: (e) => follow(e.target.checked) }), 'Status colors are as vivid as the primary'),
   ];
 }
 
-// The wheel: the color space at the action color's lightness, the rule's colors as rings, and
-// the children's colors as dots.
-function syncHarmony() {
-  if (!$('#wheel')) return;
+function syncSetWheel() {
+  const box = $('#set-wheel');
+  if (!box) return;
+  const w = state.wheel;
+  const rule = ruleColors();
+  const dots = setDots();
+  drawMarks(box, {
+    spokes: rule,
+    rings: rule.slice(1),
+    arcs: STATUS_SLOTS.map((slot) => { const [from, to] = statusArc(slot); return { from, to, hex: SLOT_COLORS[slot] }; }),
+    dots,
+  });
+  // The legend: one button for each dot: brand, free, then status. A hollow one adds its theme, and the
+  // others open their theme.
+  const order = ['primary', 'secondary', 'accent', ...STATUS_SLOTS];
+  const rank = (d) => (order.includes(d.key) ? order.indexOf(d.key) : 2.5);
+  $('#set-legend').replaceChildren(...[...dots].sort((a, b) => rank(a) - rank(b)).map((d) => {
+    const theme = d.key === 'primary' ? ROOT : d.hollow ? null : d.theme ?? slotTheme(d.key);
+    return el('button', {
+      class: `legend-item ${d.hollow ? 'hollow' : ''}`, type: 'button', 'aria-current': String(theme === openCard),
+      onclick: () => {
+        if (theme) { if (openCard !== theme) toggleCard(theme); return; }
+        // Like + Add a child, the new theme opens.
+        addSlotTheme(d.key, d.hex);
+        state.selected = openCard = d.key;
+        renderThemes();
+        update();
+      },
+    }, el('i', { style: `--swatch: ${d.hex}` }), d.hollow ? `+ ${d.label}` : d.label);
+  }));
+  for (const b of document.querySelectorAll('#set-rule [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === w.rule));
+  $('#set-spread-row').hidden = !usesSpread(w.rule);
+  $('#set-spread').value = w.spread;
+  $('#out-set-spread').textContent = `${w.spread}°`;
+  $('#set-follow').checked = w.follow;
+}
+
+// ---- The theme wheel: this theme's action color (or its gradient's two ends) and its base, the
+// square. A color that the theme takes from its parent is hollow, and a drag makes it its own.
+function themeDots(name) {
+  const t = state.themes[name];
+  const action = inheritedRaw(name, 'action');
+  const ownAction = !!t.action;
+  const dots = [{ key: 'base', kind: 'base', hex: inheritedRaw(name, 'base'), hollow: !t.base, label: 'Base' }];
+  if (typeof action === 'object') {
+    dots.push({ key: 'to', kind: 'brand', hex: action.to, hollow: !ownAction, label: 'Gradient end' });
+    dots.push({ key: 'from', kind: 'primary', hex: action.color, hollow: !ownAction, label: 'Gradient start' });
+  } else dots.push({ key: 'action', kind: 'primary', hex: action, hollow: !ownAction, label: 'Action' });
+  return dots;
+}
+function dragThemeDot(key, x, y) {
   const name = state.selected;
-  const c = choices(name);
-  const action = selected().settings.action;
-  $('#wheel-canvas').getContext('2d').putImageData(wheelImage(), 0, 0);
-  const mid = WHEEL.size / 2;
-  const ruleColors = harmony(action, c.rule, c.spread);
-  // Children added a moment ago are not built yet. The next render draws them.
-  const kids = colorChildren(name).filter((k) => built.themes[k]);
-  $('#wheel-marks').replaceChildren(
-    svg('circle', { class: 'wheel-rim', cx: mid, cy: mid, r: WHEEL.r }),
-    ...ruleColors.slice(1).map((hex) => { const [x, y] = wheelPoint(hex); return svg('line', { class: 'wheel-spoke', x1: mid, y1: mid, x2: x, y2: y }); }),
-    ...kids.map((k) => { const [x, y] = wheelPoint(built.themes[k].settings.action); return svg('circle', { class: 'wheel-kid', cx: x, cy: y, r: 5, fill: built.themes[k].settings.action }, svg('title', {}, labelOf(k))); }),
-    ...ruleColors.slice(1).map((hex) => { const [x, y] = wheelPoint(hex); return svg('circle', { class: 'wheel-target', cx: x, cy: y, r: 8 }); }),
-    (() => { const [x, y] = wheelPoint(action); return svg('circle', { class: 'wheel-handle', cx: x, cy: y, r: 9, fill: action }); })(),
-  );
-  for (const b of document.querySelectorAll('#harmony-rule [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.rule));
-  for (const b of document.querySelectorAll('#harmony-mood [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.mood));
-  for (const b of document.querySelectorAll('#harmony-neutral [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.neutral));
-  $('#harmony-spread-row').hidden = !usesSpread(c.rule);
-  $('#harmony-spread').value = c.spread;
-  $('#out-harmony-spread').textContent = `${c.spread}°`;
-  const others = ruleColors.length - 1;
-  const missing = Math.max(0, others - kids.length);
-  $('#harmony-note').textContent = `${others} more ${others === 1 ? 'color' : 'colors'}.${missing ? ` Adds ${missing} ${missing === 1 ? 'child' : 'children'}.` : ''} Status themes keep their colors.`;
+  const { h, s } = wheelPolar(x, y);
+  const t = state.themes[name];
+  if (key === 'base') { t.base = atSaturation(lightnessOf(inheritedRaw(name, 'base')), s, h); return false; }
+  const action = inheritedRaw(name, 'action');
+  if (key === 'action') { setAction(name, atSaturation(lightnessOf(action), s, h)); return false; }
+  const field = key === 'from' ? 'color' : 'to';
+  t.action = { ...action, [field]: atSaturation(lightnessOf(action[field]), s, h) };
+  return false;
+}
+function themeWheelControls() {
+  const fallback = () => (typeof inheritedRaw(state.selected, 'action') === 'object' ? 'from' : 'action');
+  return [
+    el('div', { class: 'fader-hint' }, 'Drag the action color, or the two ends of a gradient. The square is the base. Each keeps its lightness: the ramps set it.'),
+    wheelBox('theme-wheel', { dots: () => themeDots(state.selected), move: dragThemeDot, fallback, sync: syncThemeWheel }),
+  ];
+}
+function syncThemeWheel() {
+  const box = $('#theme-wheel');
+  if (!box || !state.themes[state.selected]) return;
+  const dots = themeDots(state.selected);
+  drawMarks(box, { spokes: dots.filter((d) => d.key !== 'base').map((d) => d.hex), dots });
 }
 
 function pairingControls() {
@@ -818,15 +1021,23 @@ function syncPairing() {
   for (const b of document.querySelectorAll('#pairing [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === c.pairing));
 }
 
-// ---- Dice: each section's die, and one for the whole theme.
+// ---- Dice: the set's colors, each section of a theme, and a whole theme.
+
+// The set: a primary, a rule, and a spread. The other themes follow the rule.
+function randomizeSet() {
+  const r = rollSet();
+  Object.assign(state.wheel, { rule: r.rule, spread: r.spread });
+  setAction(ROOT, r.action);
+  applySet();
+  renderThemes();
+  update();
+}
+// One theme: its action color (and gradient), and its base, when it sets its own or is the root.
 function randomizeColors(name) {
-  const c = choices(name);
-  const r = rollColors(c.mood, colorChildren(name).length);
-  Object.assign(c, { rule: r.rule, spread: r.spread, neutral: name === ROOT ? r.neutral : c.neutral });
-  state.themes[name].action = r.action;
-  // A child keeps its parent's base: it is a color theme.
-  if (name === ROOT) state.themes[name].base = r.base;
-  applyHarmony(name, { action: r.action });
+  const t = state.themes[name];
+  const r = rollTheme(inheritedRaw(name, 'action'));
+  t.action = r.action;
+  if (name === ROOT || t.base) t.base = r.base;
   renderThemes();
   update();
 }
@@ -852,13 +1063,82 @@ function randomizeFeel(name) {
   update();
 }
 const RANDOMIZE = { colors: randomizeColors, type: randomizeType, feel: randomizeFeel };
-// The whole theme: colors, type, and feel. A child gets new colors only, unless it already
-// sets its own type or feel.
+// A whole theme: colors, type, and feel. On the root, the colors are the whole set's, and the
+// root's base. A child gets new colors only, unless it already sets its own type or feel.
 function randomizeTheme(name) {
-  randomizeColors(name);
+  if (name === ROOT) {
+    randomizeSet();
+    state.themes[ROOT].base = rollTheme(actionOf(ROOT)).base;
+  } else randomizeColors(name);
   if (name === ROOT || shows(name, 'type')) randomizeType(name);
   if (name === ROOT || shows(name, 'feel')) randomizeFeel(name);
 }
+
+// ---- Undo and redo: snapshots of the set's themes and wheel. A drag on a wheel, or a run of
+// quick changes such as a slider's, is one step. Opening another set starts a new history.
+const HISTORY_MAX = 100;
+const steps = { set: null, undo: [], redo: [], last: null, open: false, hold: false, timer: 0 };
+const snapshot = () => JSON.stringify({ themes: state.themes, wheel: state.wheel });
+function remember() {
+  if (steps.set !== sets.current) {
+    Object.assign(steps, { set: sets.current, undo: [], redo: [], last: snapshot(), open: false });
+    syncHistory();
+    return;
+  }
+  const now = snapshot();
+  if (now === steps.last) return;
+  if (!steps.open) {
+    steps.undo.push(steps.last);
+    if (steps.undo.length > HISTORY_MAX) steps.undo.shift();
+    steps.redo = [];
+    steps.open = true;
+  }
+  steps.last = now;
+  clearTimeout(steps.timer);
+  if (!steps.hold) steps.timer = setTimeout(closeStep, 600);
+  syncHistory();
+}
+function closeStep() { clearTimeout(steps.timer); steps.open = false; }
+// A drag holds its step open until the pointer lets go.
+function holdStep(on) {
+  steps.hold = on;
+  if (on) return;
+  remember();
+  closeStep();
+}
+function travel(from, to) {
+  remember();
+  closeStep();
+  if (!from.length) return;
+  to.push(steps.last);
+  const s = JSON.parse(from.pop());
+  Object.assign(state, s);
+  steps.last = snapshot();
+  if (!state.themes[state.selected]) state.selected = ROOT;
+  if (openCard && !state.themes[openCard]) openCard = state.selected;
+  renderThemes();
+  update();
+  syncHistory();
+}
+const undo = () => travel(steps.undo, steps.redo);
+const redo = () => travel(steps.redo, steps.undo);
+function syncHistory() {
+  $('#undo').disabled = !steps.undo.length;
+  $('#redo').disabled = !steps.redo.length;
+}
+$('#undo').addEventListener('click', undo);
+$('#redo').addEventListener('click', redo);
+// Cmd+Z and Shift+Cmd+Z (Ctrl on other systems), and Ctrl+Y. A text field keeps its own undo.
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k !== 'z' && k !== 'y') return;
+  const typing = e.target.closest?.('textarea, [contenteditable], input:not([type=range], [type=color], [type=checkbox], [type=radio], [type=button])');
+  if (typing) return;
+  e.preventDefault();
+  if (k === 'y' || e.shiftKey) redo();
+  else undo();
+});
 
 const TYPE_CONTROLS = {
   // Each role is a Google font picker. Empty means the font comes from the parent, or
@@ -1399,7 +1679,8 @@ function renderControlsState() {
     for (const b of document.querySelectorAll('#icon-weight ~ .words button')) b.setAttribute('aria-current', String(ICON_WEIGHT_WORDS[b.dataset.word] === weight));
   }
 
-  syncHarmony();
+  syncThemeWheel();
+  syncSetWheel();
   syncPairing();
 
   if ($('#preset-menu')) {
@@ -2190,7 +2471,7 @@ function inputsFile() {
 function loadInputs(next, version = next?.version ?? INPUTS_VERSION) {
   if (!next || typeof next !== 'object' || typeof next.themes !== 'object') throw new Error('Use an object with a "themes" field, as in the Inputs view.');
   buildThemes({ version, ...rawInputs(next.themes) });
-  state = { selected: ROOT, themes: expandPresets(toRoles({ [ROOT]: {}, ...structuredClone(next.themes) }, version)) };
+  state = { selected: ROOT, wheel: structuredClone(START.wheel), themes: expandPresets(toRoles({ [ROOT]: {}, ...structuredClone(next.themes) }, version)) };
   renderAll();
 }
 const loadMessage = (err) => (err instanceof SyntaxError ? `The JSON is not valid: ${err.message}` : err.message);
@@ -2604,6 +2885,7 @@ function renderAll() {
 
 applyPane();
 renderSets();
+$('#set-colors').replaceChildren(...setWheelControls());
 renderAll();
 requestAnimationFrame(renderJump);
 loadUploads();
