@@ -134,11 +134,17 @@ const isRoot = () => state.selected === ROOT;
 // ---- Rebuild
 
 let queued = false;
+// How long the last update took, in ms, with the browser's style and layout after it: the
+// wheels use it to choose how often to update during a drag.
+let updateCost = 0;
 function update() {
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
+    const t0 = performance.now();
+    // The next frame starts once the browser has styled, laid out, and painted this one.
+    requestAnimationFrame(() => { updateCost = performance.now() - t0; });
     try {
       built = buildThemes(rawInputs());
       $('#error').hidden = true;
@@ -851,8 +857,12 @@ function dragSetDot(key, x, y) {
 // A wheel: the canvas, the marks on top, and pointer drags. `dots()` lists what can move, and
 // `move(key, x, y)` moves one. A press away from every dot moves `fallback`.
 // The marks follow every move, but the preview rebuilds at most every REBUILD_MS, from the latest
-// colors: a build of every theme takes longer than a frame. Letting go always rebuilds.
+// colors: a build of every theme takes longer than a frame. When an update is slow, as with many
+// themes in the preview, it would stop the wheel each time, so the preview waits until the pointer
+// rests for REST_MS instead. Letting go always rebuilds.
 const REBUILD_MS = 150;
+const SLOW_MS = 50;
+const REST_MS = 120;
 function wheelBox(id, { dots, move, fallback, sync }) {
   const box = el('div', { class: 'wheel', id, style: `width:${WHEEL.size}px;height:${WHEEL.size}px` },
     el('canvas', { width: WHEEL.size, height: WHEEL.size, 'aria-hidden': 'true' }),
@@ -867,6 +877,7 @@ function wheelBox(id, { dots, move, fallback, sync }) {
     const addedTheme = move(key, ...at(e));
     sync();
     if (addedTheme) renderThemes();
+    if (updateCost > SLOW_MS) { clearTimeout(pending); pending = setTimeout(rebuild, REST_MS); return; }
     const wait = REBUILD_MS - (performance.now() - lastBuild);
     if (wait <= 0) rebuild();
     else if (!pending) pending = setTimeout(rebuild, wait);
