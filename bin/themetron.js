@@ -12,11 +12,12 @@ import { parseArgs } from 'node:util';
 import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, InputError } from '../src/index.js';
 import { checkCss, CONTRACT_VERSION } from '../src/manifest.js';
 import { withLooks } from '../src/looks.js';
+import { minifyCss } from '../src/minify.js';
 
 const USAGE = `Usage:
   themetron build <inputs.json> [--format css] [--out <file>]
                   [--prefix tm] [--class-prefix theme-] [--no-root] [--no-more] [--more]
-                  [--no-icons] [--looks] [--set <name>]
+                  [--no-icons] [--looks] [--compact] [--set <name>]
   themetron check <file.css>... [--strict] [--prefix tm]
 
 A flag that the command does not know stops it. A build flag that the format does not use, such
@@ -55,6 +56,9 @@ build flags:
   --looks             Add themetron's tokens and looks to the framework's parts. For
                       tailwind, shadcn, bootstrap, bootstrap-css, mui, and daisyui. The looks
                       read --tm-* tokens, so it takes no --prefix.
+  --compact           Leave out comments, indents, and blank lines, for a smaller file. The
+                      first line and each @import keep their own lines. For css, stylesheet,
+                      and looks.
   --set <name>        The theme set's name, such as "Admin app". The first line of the file
                       names it, as admin-app, with the token contract version. It is also the
                       daisyUI theme's name. For every format but mui.
@@ -65,12 +69,14 @@ Every format but mui starts with a line that names the token contract that made 
 // that each format uses. The components and looks read --tm-* tokens, so stylesheet and looks
 // take no --prefix.
 const file = (name) => readFile(new URL(`../components/${name}`, import.meta.url), 'utf8');
+// The components or the looks after the tokens: minified, with --compact.
+const after = (o, title, css) => (o.compact ? `${minifyCss(css)}\n` : `\n/* ---- themetron ${title} */\n\n${css}`);
 // The options with looksCss, the text of looks.css, when --looks is on.
 const withLooksCss = async (o) => ({ ...o, looksCss: o.looks ? await file('looks.css') : undefined });
 const FORMATS = {
-  css: { flags: ['prefix', 'class-prefix', 'no-root', 'no-more', 'no-icons', 'set'], make: (built, o) => toCss(built, o) },
-  stylesheet: { flags: ['class-prefix', 'no-root', 'no-more', 'no-icons', 'set'], make: async (built, o) => `${toCss(built, o)}\n/* ---- themetron components */\n\n${withLooks(await file('components.css'), await file('looks.css'))}` },
-  looks: { flags: ['class-prefix', 'no-root', 'no-more', 'no-icons', 'set'], make: async (built, o) => `${toCss(built, o)}\n/* ---- themetron looks */\n\n${await file('looks.css')}` },
+  css: { flags: ['prefix', 'class-prefix', 'no-root', 'no-more', 'no-icons', 'compact', 'set'], make: (built, o) => toCss(built, o) },
+  stylesheet: { flags: ['class-prefix', 'no-root', 'no-more', 'no-icons', 'compact', 'set'], make: async (built, o) => `${toCss(built, o)}${after(o, 'components', withLooks(await file('components.css'), await file('looks.css')))}` },
+  looks: { flags: ['class-prefix', 'no-root', 'no-more', 'no-icons', 'compact', 'set'], make: async (built, o) => `${toCss(built, o)}${after(o, 'looks', await file('looks.css'))}` },
   dtcg: { flags: ['set'], make: (built, o) => `${JSON.stringify(toDtcg(built, o), null, 2)}\n` },
   tailwind: { flags: ['prefix', 'looks', 'set'], make: async (built, o) => toTailwind(built, await withLooksCss(o)) },
   shadcn: { flags: ['class-prefix', 'looks', 'set'], make: async (built, o) => toShadcn(built, await withLooksCss(o)) },
@@ -87,6 +93,7 @@ const BUILD_FLAGS = {
   more: { type: 'boolean' },
   'no-icons': { type: 'boolean' },
   looks: { type: 'boolean' },
+  compact: { type: 'boolean' },
   set: { type: 'string' },
 };
 
@@ -131,6 +138,7 @@ async function build(args) {
     variant: format.flags.includes('more') && Boolean(values.more),
     icons: !(format.flags.includes('no-icons') && values['no-icons']),
     looks: format.flags.includes('looks') && Boolean(values.looks),
+    compact: format.flags.includes('compact') && Boolean(values.compact),
     set: format.flags.includes('set') ? values.set : undefined,
   };
   if (options.looks && options.prefix !== undefined && options.prefix !== 'tm') throw new UsageError('--looks: the looks read --tm-* tokens, so leave out --prefix.');

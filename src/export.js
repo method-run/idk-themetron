@@ -1,4 +1,5 @@
 // Write a set of themes in formats that other tools read.
+import { minifyCss } from './minify.js';
 import { GRADES } from './palette.js';
 import { ROOT, ROLES, FONT_FIELDS, themeName } from './inputs.js';
 import { iconImport } from './icons.js';
@@ -253,8 +254,9 @@ const groupOf = (name) => (/(^|-)action(-|$)|^border-focus$/.test(name) ? 'actio
 // `more: false` leaves the variant out.
 // `icons: false` leaves out the @import of the icon font, for a page with no icons, or a site
 // that loads the font itself. The icon tokens stay, so tm-icon still names the font.
-export function toCss(built, { prefix = 'tm', classPrefix = 'theme-', root = true, more = true, icons = true, set } = {}) {
-  const decl = (entries, indent = '  ') => entries.map(([k, v]) => `${indent}--${prefix}-${k}: ${v};`).join('\n');
+export function toCss(built, { prefix = 'tm', classPrefix = 'theme-', root = true, more = true, icons = true, compact = false, set } = {}) {
+  const colon = compact ? ':' : ': ';
+  const decl = (entries, indent = '  ') => entries.map(([k, v]) => `${indent}--${prefix}-${k}${colon}${v};`).join('\n');
   const selectorOf = (name) => `${name === ROOT && root ? ':root, ' : ''}.${classPrefix}${name}`;
   const entriesOf = (theme, level) => [...primitiveEntries(level.primitives), ...semanticEntries({ ...theme, ...level }, prefix)];
   // [[selector list, entries]]: each group of each theme, with the themes that share it.
@@ -290,12 +292,16 @@ export function toCss(built, { prefix = 'tm', classPrefix = 'theme-', root = tru
   const block = (head, list, scoped) => `${head} {\n${list.map(([sel, body]) => `  ${scoped ? `:scope:is(${sel}), ${sel}` : sel} {\n${body}\n  }`).join('\n')}\n}\n`;
   const fonts = fontImport(built);
   const faces = fontFaces(built);
-  return [
+  // The first line names the contract, and each @import has its own line, in compact CSS too:
+  // consumers read them.
+  const head = [
     // A comment may come before @import. Nothing else may.
     `/* ${madeBy(set)} */\n`,
     // @import must come first in a stylesheet.
     ...(fonts ? [`@import url("${fonts}");\n`] : []),
     ...(icons ? [`@import url("${iconImport(built)}");\n`] : []),
+  ];
+  const body = [
     ...(faces ? [faces] : []),
     // On a theme class, color-scheme would undo a forced mode around it, so it goes on :root only.
     root ? ':root { color-scheme: light dark; }' : '',
@@ -313,7 +319,9 @@ export function toCss(built, { prefix = 'tm', classPrefix = 'theme-', root = tru
       block('@scope ([data-tm-contrast="more"])', moreRules, true),
       block('@scope ([data-tm-contrast="base"])', baseRules, true),
     ] : []),
-  ].join('\n');
+  ];
+  if (compact) return `${head.join('')}${minifyCss(body.join('\n'))}\n`;
+  return [...head, ...body].join('\n');
 }
 
 // class="${prefix}-invert" shows an element, and everything in it, in the other mode. Every

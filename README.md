@@ -45,6 +45,7 @@ const built = buildThemes({
   },
 });
 const css = toCss(built);   // one rule for each theme: :root and .theme-default, .theme-danger, .theme-airy
+const small = toCss(built, { compact: true });   // the same CSS, without comments, indents, or blank lines
 ```
 
 Then add the components stylesheet, and put `class="tm-theme"` on the element that holds your page. `class="theme-danger"` on a part, or around it, gives it the danger theme. With a bundler, import the stylesheet from the package:
@@ -54,6 +55,8 @@ import '@method-run/idk-themetron/components.css';
 ```
 
 To give your own elements the look of themetron's parts, without their layout, add a look instead, such as `class="my-button tm-look-fill"`. Import `@method-run/idk-themetron/looks.css`, or use the Sass mixins (`/looks.scss`) or Tailwind utilities (`/looks.tailwind.css`). See [Looks](./components/README.md#looks "components").
+
+To serve smaller files, use `/components.min.css` and `/looks.min.css`. They are the same CSS, without comments or extra whitespace: looks.min.css is about 3 KB gzipped, not 9 KB. components.min.css imports looks.min.css. In the CLI, `--compact` does the same for the css, stylesheet, and looks formats.
 
 The package has TypeScript types for the public functions and for the inputs, such as `Inputs` and `ThemeInput`. It also has the contract files: `@method-run/idk-themetron/spec/tokens.manifest.json` and `@method-run/idk-themetron/spec/inputs.schema.json`. The engine has no dependencies. It runs in Node 20 or later, and in browsers.
 
@@ -68,6 +71,7 @@ npm run plans:preview  # build, then serve: the plans site at /, the playground 
 npm test
 npm run spec        # write spec/tokens.manifest.json and spec/inputs.schema.json from the code
 npx themetron build inputs.json --format css --out tokens.css  # make the tokens from an inputs file
+npm run looks       # write the Sass, Tailwind, and minified forms of the looks and components
 npx themetron check site.css  # list the themetron tokens that a stylesheet reads
 ```
 
@@ -79,7 +83,7 @@ npx themetron check site.css  # list the themetron tokens that a stylesheet read
 1. If the token contract changed, raise `CONTRACT_VERSION` and move the **Unreleased** notes of the [contract changelog](./spec/consumers.md#changelog "consumers") under it. See [Versions](./spec/consumers.md#versions "consumers").
 2. In [CHANGELOG.md](./CHANGELOG.md "changelog"), move the **Unreleased** notes under a heading for the new package version, such as `## 0.3.0`.
 3. Run `npm run spec`, `npm test`, and `npm run docs:check`. All must pass.
-4. Run `npm pack --dry-run`, and read the list of files. The package holds only `src/`, `bin/`, `spec/` (but not `spec/versions/`), `components/components.css`, the looks (`components/looks.css`, `_looks.scss`, and `looks.tailwind.css`), the README, the changelog, and the license.
+4. Run `npm pack --dry-run`, and read the list of files. The package holds only `src/`, `bin/`, `spec/` (but not `spec/versions/`), `components/components.css`, `components/components.min.css`, the looks (`components/looks.css`, `looks.min.css`, `_looks.scss`, and `looks.tailwind.css`), the README, the changelog, and the license.
 5. If you changed a public function or the inputs, update `src/index.d.ts`. A test fails when `index.js` exports a name that `index.d.ts` does not declare.
 6. Run `npm version patch`, `npm version minor`, or `npm version major`. This changes the version in `package.json`, and makes a commit and a tag. The package version goes up whenever the contract version does, by at least as much.
 7. Run `npm publish --access public`. npm makes a scoped package private unless you ask, so use `--access public`. (`publishConfig` in `package.json` also sets it.) `prepublishOnly` runs the tests and the docs check first.
