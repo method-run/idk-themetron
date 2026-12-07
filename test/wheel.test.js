@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wheelNodes, dragNode, assignNodes, HARMONIES, SPREAD, STATUS_HUES } from '../demo/helpers.js';
+import { wheelNodes, dragNode, assignNodes, HARMONIES, SPREAD, STATUS_HUES, THEME_RULES, themeHues, spreadForTurn, dragBase } from '../demo/helpers.js';
 
 // The playground's set wheel: fans on the rule's spokes, and which theme takes which place.
 const wrap = (h) => ((h % 360) + 360) % 360;
@@ -80,4 +80,34 @@ test('danger picks its place first, then warning, success, and info', () => {
   const at = assignNodes(nodes, ['default', 'warning', 'info', 'danger']);
   assert.equal(at.danger, 1);
   assert.notEqual(at.warning, 1);
+});
+
+// The theme wheel: a theme's action, its gradient's far end, and its base.
+test('the theme rule places the base on the same hue, opposite, or Spread away', () => {
+  near(themeHues('single', 30, 40, 0).base, 40);
+  near(themeHues('complementary', 30, 40, 0).base, 220);
+  near(themeHues('analogous', 30, 40, 0).base, 70);
+});
+
+test('a gradient turns Spread degrees from the action, either way, for every rule', () => {
+  for (const rule of Object.keys(THEME_RULES)) {
+    for (const spread of [SPREAD.min, SPREAD.default, SPREAD.max]) {
+      near(themeHues(rule, spread, 100, 1).to, 100 + spread);
+      near(themeHues(rule, spread, 100, -1).to, 100 - spread);
+    }
+  }
+  // Analogous: the base is Spread from the fan's middle, so the fan never reaches it.
+  const h = themeHues('analogous', 40, 100, 1);
+  near(h.base, 100 + 20 + 40);
+});
+
+test('dragging the far end sets the spread that gives that turn', () => {
+  assert.equal(spreadForTurn(50), 50);
+  assert.equal(spreadForTurn(-50), 50);
+  assert.equal(spreadForTurn(200), SPREAD.max);
+});
+
+test('dragging the base turns a fixed rule, and changes an analogous spread', () => {
+  near(dragBase('complementary', 30, 40, 0, 250).actionHue, 70);
+  assert.deepEqual(dragBase('analogous', 30, 40, 0, 85), { actionHue: 40, spread: 45 });
 });
