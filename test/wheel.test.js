@@ -72,3 +72,12 @@ test('status themes take the places nearest their usual hues, but never the prim
   // Every theme has its own place.
   assert.equal(new Set(Object.values(at)).size, 4);
 });
+
+test('danger picks its place first, then warning, success, and info', () => {
+  // One warm place, a little nearer warning's hue than danger's: danger still takes it.
+  const warm = (STATUS_HUES.danger + STATUS_HUES.warning) / 2 + 5;
+  const nodes = [200, warm, 250, 300].map((hue) => ({ hue }));
+  const at = assignNodes(nodes, ['default', 'warning', 'info', 'danger']);
+  assert.equal(at.danger, 1);
+  assert.notEqual(at.warning, 1);
+});
