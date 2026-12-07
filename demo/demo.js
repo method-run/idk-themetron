@@ -4,7 +4,7 @@ import '../components/components.css';
 import componentsCss from '../components/components.css?raw';
 import looksCss from '../components/looks.css?raw';
 import { combobox } from './combobox.js';
-import { HARMONIES, SPREAD, usesSpread, wheelNodes, dragNode, assignNodes, moveAction, STATUS_SLOTS, statusArc, statusSlotOf, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel, shapeAction } from './helpers.js';
+import { HARMONIES, SPREAD, usesSpread, wheelNodes, dragNode, assignNodes, moveAction, STATUS_SLOTS, statusArc, statusSlotOf, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel, shapeAction, THEME_RULES, themeHues, spreadForTurn, dragBase, rollThemeWheel } from './helpers.js';
 import { parseHex, toHex, srgbToOklch, oklchToSrgb } from '../src/color.js';
 import fontChoices from './font-choices.json';
 import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, ROOT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
@@ -765,6 +765,15 @@ function syncFeelChart(settings, mine, names) {
 
 // A part of a section: a small heading, an optional × at its right, and its controls.
 const subgroup = (title, x, ...children) => el('div', { class: 'subgroup' }, el('div', { class: 'subgroup-head' }, el('h3', {}, title), x), ...children);
+// A subgroup that opens and closes from its heading, like a section, for every theme at once.
+const foldGroup = (key, title, ...children) => {
+  const closed = pane.closedSections.includes(key);
+  return el('div', { class: `subgroup ${closed ? 'collapsed' : ''}`, 'data-section': key },
+    el('div', { class: 'subgroup-head' },
+      el('button', { class: 'section-toggle', type: 'button', 'aria-expanded': String(!closed), onclick: () => toggleSection(key) },
+        el('span', { class: 'chev', 'aria-hidden': 'true' }, caret()), el('h3', {}, title))),
+    ...children);
+};
 
 const COLOR_CONTROLS = {
   contrast: () => [
@@ -813,6 +822,7 @@ const COLOR_CONTROLS = {
 const SECTION_CONTROLS = {
   // From one color, then base, action, and contrast.
   colors: () => [
+    foldGroup('theme-wheel', 'Color wheel', ...themeWheelControls()),
     subgroup('Base', null, ...COLOR_CONTROLS.base()),
     subgroup('Action', null, ...COLOR_CONTROLS.action()),
     subgroup('Contrast', el('button', { class: 'x', type: 'button', id: 'contrast-x', 'aria-label': "Use the parent's contrast", title: "Use the parent's contrast", onclick: () => { delete own().contrast; update(); } }, '×'), ...COLOR_CONTROLS.contrast()),
@@ -878,10 +888,12 @@ function setLayout() {
   const taken = new Set(Object.values(at));
   return { names, nodes, at, colorAt, empty: nodes.map((_, i) => i).filter((i) => !taken.has(i)) };
 }
-// Give each theme the color at its place.
+// Give each theme the color at its place. A theme with its own theme wheel then moves its gradient's
+// end and its base to follow.
 function applySet() {
   const { names, at, colorAt } = setLayout();
   for (const n of names.slice(1)) setAction(n, colorAt(at[n], n));
+  for (const n of names) if (state.wheel.themes?.[n]) applyThemeWheel(n);
 }
 
 // The set wheel's dots, from the bottom up. `key` is what a drag moves. A hollow dot has `add`,
@@ -997,11 +1009,13 @@ function drawMarks(box, { spokes = [], arcs = [], dots }) {
     ...spokes.map((hex) => { const [x, y] = wheelPoint(hex); return svg('line', { class: 'wheel-spoke', x1: mid, y1: mid, x2: x, y2: y }); }),
     ...dots.map((d) => {
       const [x, y] = wheelPoint(d.hex);
-      const r = { primary: 10, brand: 8, status: 7 }[d.kind] ?? 8;
-      const shape = svg('circle', { cx: x, cy: y, r });
+      const r = { primary: 10, brand: 8, status: 7, base: 6 }[d.kind] ?? 8;
+      const shape = d.kind === 'base'
+        ? svg('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 3 })
+        : svg('circle', { cx: x, cy: y, r });
       shape.setAttribute('class', `wheel-dot wheel-${d.kind}${d.hollow ? ' hollow' : ''}`);
       shape.setAttribute(d.hollow ? 'stroke' : 'fill', d.hex);
-      shape.append(svg('title', {}, d.hollow ? `${d.label}: drag or click to add` : d.label));
+      shape.append(svg('title', {}, d.tip ?? (d.hollow ? `${d.label}: drag or click to add` : d.label)));
       return shape;
     }),
   );
@@ -1064,6 +1078,114 @@ function syncSetWheel() {
   $('#out-set-spread').textContent = `${w.spread}°`;
 }
 
+// ---- The theme wheel: this theme's colors. The rule places the base from the action, and a
+// gradient is a fan on the action's spoke: see THEME_RULES. Each theme keeps its own rule and
+// spread, with the set. The root always has its base, the square. Another theme shows its
+// parent's base as a hollow square until it sets its own. An action color from the parent is
+// hollow too. A drag makes a hollow color the theme's own.
+const THEME_WHEEL = { rule: 'single', spread: SPREAD.default };
+const themeWheelOf = (name) => ({ ...THEME_WHEEL, ...state.wheel.themes?.[name] });
+// The base's saturation, as a share of the action's. Until the theme has one, it is the share that
+// its colors have now, so nothing moves.
+function baseShareOf(name) {
+  const own = state.wheel.themes?.[name]?.baseShare;
+  if (own !== undefined) return own;
+  return Math.min(1, saturationOf(inheritedRaw(name, 'base')) / Math.max(0.01, saturationOf(actionOf(name))));
+}
+const setThemeWheel = (name, next) => { state.wheel.themes = { ...state.wheel.themes, [name]: { ...themeWheelOf(name), ...next } }; };
+// 1 when a gradient turns clockwise, -1 when it turns the other way, and 0 for a solid color.
+const gradientSign = (action) => (typeof action === 'object' ? (turnOf(hueOf(action.color), hueOf(action.to)) < 0 ? -1 : 1) : 0);
+const turnOf = (a, b) => ((b - a + 540) % 360) - 180;
+
+// Put the theme's gradient end and base where its rule says. Each keeps its own lightness. The
+// far end takes the action's saturation, and the base its share of it.
+function applyThemeWheel(name) {
+  const t = state.themes[name];
+  const { rule, spread } = themeWheelOf(name);
+  const action = inheritedRaw(name, 'action');
+  const hex = solidOf(action);
+  const hues = themeHues(rule, spread, hueOf(hex), gradientSign(action));
+  if (t.action && typeof action === 'object') t.action = { ...action, to: atSaturation(lightnessOf(action.to), saturationOf(hex), hues.to) };
+  if (t.base || name === ROOT) t.base = atSaturation(lightnessOf(inheritedRaw(name, 'base')), baseShareOf(name) * saturationOf(hex), hues.base);
+}
+
+function themeDots(name) {
+  const t = state.themes[name];
+  const action = inheritedRaw(name, 'action');
+  const ownAction = !!t.action;
+  const dots = [{ key: 'base', kind: 'base', hex: inheritedRaw(name, 'base'), hollow: name !== ROOT && !t.base, label: 'Base' }];
+  if (typeof action === 'object') {
+    dots.push({ key: 'to', kind: 'brand', hex: action.to, hollow: !ownAction, label: 'Gradient end' });
+    dots.push({ key: 'from', kind: 'primary', hex: action.color, hollow: !ownAction, label: 'Action' });
+  } else dots.push({ key: 'action', kind: 'primary', hex: action, hollow: !ownAction, label: 'Action' });
+  return dots.map((d) => (d.hollow ? { ...d, tip: `${d.label}, from the parent: drag to make it this theme's own` } : d));
+}
+function dragThemeDot(key, x, y) {
+  const name = state.selected;
+  const { h, s } = wheelPolar(x, y);
+  const t = state.themes[name];
+  const { rule, spread } = themeWheelOf(name);
+  const action = inheritedRaw(name, 'action');
+  const hex = solidOf(action);
+  if (key === 'base') {
+    // The base's distance from the center sets its share of the action's saturation. With the
+    // action from the parent, the base moves alone.
+    const base = inheritedRaw(name, 'base');
+    const share = Math.min(1, s / Math.max(0.01, saturationOf(hex)));
+    setThemeWheel(name, { baseShare: share });
+    let hue = h;
+    if (t.action) {
+      const next = dragBase(rule, spread, hueOf(hex), gradientSign(action), h);
+      setThemeWheel(name, { spread: next.spread });
+      setAction(name, atSaturation(lightnessOf(hex), saturationOf(hex), next.actionHue));
+      hue = themeHues(rule, next.spread, next.actionHue, gradientSign(action)).base;
+    }
+    t.base = atSaturation(lightnessOf(base), share * saturationOf(hex), hue);
+    applyThemeWheel(name);
+    return false;
+  }
+  if (key === 'to') {
+    // The far end sets the spread, and which way the gradient turns.
+    const angle = turnOf(hueOf(hex), h);
+    setThemeWheel(name, { spread: spreadForTurn(angle) });
+    t.action = { ...action, to: atSaturation(lightnessOf(action.to), saturationOf(hex), hueOf(hex) + angle) };
+  } else setAction(name, atSaturation(lightnessOf(hex), s, h));
+  applyThemeWheel(name);
+  return false;
+}
+function themeWheelControls() {
+  const fallback = () => (typeof inheritedRaw(state.selected, 'action') === 'object' ? 'from' : 'action');
+  const rule = chipRow('theme-rule', 'Rule', THEME_RULES);
+  rule.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-key]')?.dataset.key;
+    if (!k) return;
+    setThemeWheel(state.selected, { rule: k });
+    applyThemeWheel(state.selected);
+    syncThemeWheel();
+    update();
+  });
+  const spread = (v) => { setThemeWheel(state.selected, { spread: v }); applyThemeWheel(state.selected); syncThemeWheel(); update(); };
+  return [
+    wheelBox('theme-wheel', { dots: () => themeDots(state.selected), move: dragThemeDot, fallback, sync: syncThemeWheel }),
+    rule,
+    el('div', { class: 'fader', id: 'theme-spread-row' },
+      el('div', { class: 'fader-head' }, el('label', { for: 'theme-spread' }, 'Spread'), el('output', { id: 'out-theme-spread' })),
+      el('input', { type: 'range', id: 'theme-spread', min: SPREAD.min, max: SPREAD.max, step: 5, oninput: (e) => spread(Number(e.target.value)) })),
+  ];
+}
+function syncThemeWheel() {
+  const box = $('#theme-wheel');
+  const name = state.selected;
+  if (!box || !state.themes[name]) return;
+  const dots = themeDots(name);
+  drawMarks(box, { spokes: dots.map((d) => d.hex), dots });
+  const w = themeWheelOf(name);
+  for (const b of document.querySelectorAll('#theme-rule [data-key]')) b.setAttribute('aria-pressed', String(b.dataset.key === w.rule));
+  $('#theme-spread-row').hidden = w.rule !== 'analogous' && typeof inheritedRaw(name, 'action') !== 'object';
+  $('#theme-spread').value = w.spread;
+  $('#out-theme-spread').textContent = `${w.spread}°`;
+}
+
 function pairingControls() {
   const row = chipRow('pairing', 'Fonts', PAIRINGS);
   row.addEventListener('click', (e) => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) { choices().pairing = k; randomizeType(state.selected); } });
@@ -1094,6 +1216,9 @@ function randomizeColors(name) {
   const r = rollTheme(inheritedRaw(name, 'action'));
   t.action = r.action;
   if (name === ROOT || t.base) t.base = r.base;
+  // A rule and a spread for the theme wheel, which places the gradient's end and the base.
+  setThemeWheel(name, rollThemeWheel());
+  applyThemeWheel(name);
   renderThemes();
   update();
 }
@@ -1728,6 +1853,7 @@ function renderControlsState() {
     for (const b of document.querySelectorAll('#icon-weight ~ .words button')) b.setAttribute('aria-current', String(ICON_WEIGHT_WORDS[b.dataset.word] === weight));
   }
 
+  syncThemeWheel();
   syncPairing();
 
   if ($('#preset-menu')) {

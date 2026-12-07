@@ -274,7 +274,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 v
 :is(.view-menu-btn, .preset-menu > summary) .caret { vertical-align: -1px; }
 .section-toggle[aria-expanded="false"] .chev { transform: none; }
 .section-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
-.group.collapsed > :not(.group-head) { display: none; }
+.group.collapsed > :not(.group-head), .subgroup.collapsed > :not(.subgroup-head) { display: none; }
 .fader-right { display: inline-flex; align-items: center; gap: 2px; }
 .fader-right .x { width: 20px; height: 20px; font-size: 14px; }
 .fader-hint { font-size: 12px; color: var(--muted); }

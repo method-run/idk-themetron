@@ -148,6 +148,34 @@ export function assignNodes(nodes, names) {
   return at;
 }
 
+// ---- A theme's own wheel: its action color, its gradient's far end, and its base. The rule
+// places the base from the action: on the same hue, opposite, or Spread away. A gradient is a fan
+// on the action's spoke: its far end turns Spread degrees, either way, for every rule. The base's
+// saturation is a share of the action's, so it stays muted, but follows a vivid action.
+export const THEME_RULES = {
+  single: { label: 'Single', offset: () => 0 },
+  complementary: { label: 'Complementary', offset: () => 180 },
+  analogous: { label: 'Analogous', offset: (s) => s },
+};
+// How far a gradient's far end turns from the action, in degrees. `sign` is 1 for clockwise, and
+// -1 for the other way.
+export const gradientTurn = (spread, sign = 1) => sign * spread;
+// The hues of the gradient's far end and the base, from the action's hue. `sign` is 0 when the
+// action is solid. With a gradient, the rule measures from the middle of the fan.
+export function themeHues(rule, spread, actionHue, sign) {
+  const t = sign ? gradientTurn(spread, sign) : 0;
+  return { to: wrap(actionHue + t), base: wrap(actionHue + t / 2 + THEME_RULES[rule].offset(spread)) };
+}
+// The spread that turns a gradient's far end this far from the action.
+export const spreadForTurn = (angle) => Math.round(clamp(Math.abs(angle), SPREAD.min, SPREAD.max));
+// Drag the base to a hue. Analogous changes the spread, and the action stays. A fixed rule turns
+// as a whole, so the action moves.
+export function dragBase(rule, spread, actionHue, sign, hue) {
+  const t = sign ? gradientTurn(spread, sign) : 0;
+  if (rule === 'analogous') return { actionHue, spread: Math.round(clamp(turn(actionHue + t / 2, hue), SPREAD.min, SPREAD.max)) };
+  return { actionHue: wrap(hue - THEME_RULES[rule].offset(spread) - t / 2), spread };
+}
+
 // ---- The wheel: hue clockwise from the top, and saturation out to the rim. It shows at one
 // lightness that reads well, so every point is a color in sRGB. Each color keeps its own
 // lightness: the ramps set each grade's anyway.
@@ -226,6 +254,9 @@ export function rollSet(rnd = Math.random) {
     gradientTurn: rollGradient(rnd),
   };
 }
+
+// A theme wheel's rule, spread, and the base's share of the action's saturation.
+export const rollThemeWheel = (rnd = Math.random) => ({ rule: pick(Object.keys(THEME_RULES), rnd), spread: Math.round(between([SPREAD.min, SPREAD.max], rnd) / 5) * 5, baseShare: between([0.075, 0.525], rnd) });
 
 // One theme's colors: an action, sometimes as a gradient, and a neutral base.
 export function rollTheme(action, rnd = Math.random) {
