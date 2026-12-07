@@ -7,7 +7,7 @@
 // - Neutral: the base color, as a gray with a little of a hue.
 // - Pairing: a heading font and a body font from two groups of the font list.
 import { parseHex, toHex, srgbToOklch, oklchToSrgb, maxChroma } from '../src/color.js';
-import { SEMANTIC_THEMES } from '../src/inputs.js';
+import { SEMANTIC_THEMES, GRADIENT_DEFAULTS } from '../src/inputs.js';
 
 // ---- Harmony rules: hue offsets from the primary color, in degrees, one for each spoke.
 // `spread` is the angle that analogous and split rules use, and it also sets how wide fans are.
@@ -120,24 +120,24 @@ const STATUS_NAMES = Object.fromEntries(SEMANTIC_THEMES.filter((s) => STATUS_SLO
 export const statusSlotOf = (name) => STATUS_NAMES[name] ?? null;
 
 // Which place each theme takes. `names` starts with the primary, which always takes the first
-// place. Status themes take the free places nearest their usual hues, the nearest pair first.
-// The other themes then take the free places in order.
+// place. Status themes then take the free places nearest their usual hues, one at a time, in
+// STATUS_SLOTS order: danger first, because a danger that is not red misleads the most. The other
+// themes then take the free places in order.
 export function assignNodes(nodes, names) {
   const at = { [names[0]]: 0 };
   const free = new Set(nodes.map((_, i) => i).slice(1));
-  const status = names.slice(1).filter((n) => statusSlotOf(n));
-  while (status.length && free.size) {
+  const rank = (n) => STATUS_SLOTS.indexOf(statusSlotOf(n));
+  const status = names.slice(1).filter((n) => statusSlotOf(n)).sort((a, b) => rank(a) - rank(b));
+  for (const n of status) {
+    if (!free.size) break;
+    const ideal = STATUS_HUES[statusSlotOf(n)];
     let best = null;
-    for (const n of status) {
-      const ideal = STATUS_HUES[statusSlotOf(n)];
-      for (const i of free) {
-        const d = Math.abs(turn(ideal, nodes[i].hue));
-        if (!best || d < best.d) best = { n, i, d };
-      }
+    for (const i of free) {
+      const d = Math.abs(turn(ideal, nodes[i].hue));
+      if (!best || d < best.d) best = { i, d };
     }
-    at[best.n] = best.i;
+    at[n] = best.i;
     free.delete(best.i);
-    status.splice(status.indexOf(best.n), 1);
   }
   for (const n of names.slice(1)) {
     if (n in at || !free.size) continue;
@@ -204,24 +204,33 @@ const between = ([a, b], rnd) => a + (b - a) * rnd();
 // A random action color: any hue, vivid enough to act on, at a lightness that reads.
 export const rollAction = (rnd = Math.random) => atSaturation(between([0.45, 0.72], rnd), between([0.35, 1], rnd), rnd() * 360);
 
-// The set's colors: a primary, a rule, and a spread. Rules with more colors come up more often.
+// Sometimes a gradient: the turn from a gradient's first color to its far end, or null for none.
+const GRADIENT_CHANCE = 0.35;
+const rollGradient = (rnd) => (rnd() < GRADIENT_CHANCE ? (rnd() < 0.5 ? -1 : 1) * between([30, 90], rnd) : null);
+// An action color as a solid, or as a gradient that turns this far. A gradient keeps the gradient
+// settings of `action`, when it has them.
+export function shapeAction(action, hex, gradientTurn) {
+  if (gradientTurn === null) return hex;
+  const [L, , h] = lch(hex);
+  const settings = action && typeof action === 'object' ? action : GRADIENT_DEFAULTS;
+  return { ...settings, color: hex, to: atSaturation(L, saturationOf(hex), h + gradientTurn) };
+}
+
+// The set's colors: a primary, a rule, a spread, and a gradient turn (or null), which every theme
+// on the wheel takes. Rules with more colors come up more often.
 export function rollSet(rnd = Math.random) {
   return {
     action: rollAction(rnd),
     rule: pick(['complementary', 'analogous', 'analogous', 'split', 'split', 'triad', 'triad'], rnd),
     spread: Math.round(between([20, 50], rnd) / 5) * 5,
+    gradientTurn: rollGradient(rnd),
   };
 }
 
-// One theme's colors: an action, a gradient's far end when it has a gradient, and a neutral base.
+// One theme's colors: an action, sometimes as a gradient, and a neutral base.
 export function rollTheme(action, rnd = Math.random) {
   const next = rollAction(rnd);
-  const out = { action: next, base: NEUTRALS[pick(Object.keys(NEUTRALS), rnd)].base(next) };
-  if (action && typeof action === 'object') {
-    const [L, , h] = lch(next);
-    out.action = { ...action, color: next, to: atSaturation(L, saturationOf(next), h + (rnd() < 0.5 ? -1 : 1) * between([30, 90], rnd)) };
-  }
-  return out;
+  return { action: shapeAction(action, next, rollGradient(rnd)), base: NEUTRALS[pick(Object.keys(NEUTRALS), rnd)].base(next) };
 }
 
 // ---- Pairings: groups from the font list for the heading and the body, and a type variance.

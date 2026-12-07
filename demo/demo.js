@@ -4,7 +4,7 @@ import '../components/components.css';
 import componentsCss from '../components/components.css?raw';
 import looksCss from '../components/looks.css?raw';
 import { combobox } from './combobox.js';
-import { HARMONIES, SPREAD, usesSpread, wheelNodes, dragNode, assignNodes, moveAction, STATUS_SLOTS, statusArc, statusSlotOf, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel } from './helpers.js';
+import { HARMONIES, SPREAD, usesSpread, wheelNodes, dragNode, assignNodes, moveAction, STATUS_SLOTS, statusArc, statusSlotOf, saturationOf, hueOf, lightnessOf, atSaturation, WHEEL, wheelImage, wheelAt, wheelPoint, wheelPolar, PAIRINGS, rollSet, rollTheme, rollType, rollFeel, shapeAction } from './helpers.js';
 import { parseHex, toHex, srgbToOklch, oklchToSrgb } from '../src/color.js';
 import fontChoices from './font-choices.json';
 import { buildThemes, toCss, toDtcg, toTailwind, toShadcn, toBootstrapSass, toMui, toDaisyui, toBootstrapCss, toBootstrapLooks, toMuiLooks, FEELS, TYPE_VARIANCE, PRESETS, GRADES, THRESHOLDS, ROOT, INHERIT, SEMANTIC_THEMES, INPUTS_VERSION, INPUTS_SCHEMA_URL, themeName, defaultLabel, measure, feelWord, gradeGaps, contrastTest, InputError, turnOldFeels, FONT_URL, FONT_WEIGHT, ICONS, ICON_STYLES, ICON_WEIGHT, GRADIENT_DEFAULTS, ROOT_DEFAULTS, COLOR_MODELS, makePalette, withLooks } from '../src/index.js';
@@ -1024,7 +1024,6 @@ function setWheelControls() {
       el('button', { class: 'section-toggle', type: 'button', 'aria-expanded': String(!pane.closedSections.includes('set-colors')), onclick: () => toggleSection('set-colors') },
         el('span', { class: 'chev', 'aria-hidden': 'true' }, caret()), el('h2', {}, 'Set colors')),
       el('button', { class: 'x dice', type: 'button', 'aria-label': 'Randomize the set colors', title: 'Randomize the set colors', onclick: randomizeSet }, die())),
-    el('div', { class: 'fader-hint' }, "Each dot is a theme's action color. Drag the primary, the big dot, and every theme follows the rule. More themes than the rule has colors make fans, and Spread sets how wide. Status themes take the places nearest their arcs. A hollow dot is a theme the set does not have yet."),
     box,
     el('div', { class: 'wheel-legend', id: 'set-legend' }),
     rule,
@@ -1077,12 +1076,14 @@ function syncPairing() {
 
 // ---- Dice: the set's colors, each section of a theme, and a whole theme.
 
-// The set: a primary, a rule, and a spread. The other themes follow the rule.
+// The set: a primary, a rule, and a spread. The other themes follow the rule. Every theme on the
+// wheel is solid, or every one is a gradient that turns the same way.
 function randomizeSet() {
   const r = rollSet();
   Object.assign(state.wheel, { rule: r.rule, spread: r.spread });
   setAction(ROOT, r.action);
   applySet();
+  for (const n of wheelThemes()) state.themes[n].action = shapeAction(state.themes[n].action, actionOf(n), r.gradientTurn);
   syncSetWheel();
   renderThemes();
   update();
