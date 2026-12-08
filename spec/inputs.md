@@ -11,7 +11,7 @@ tags: [system/inputs]
 # Inputs
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 62% (5/8) · 6 deferred · 2 dropped
+◐ 66% (6/9) · 6 deferred · 2 dropped
 <!-- idk-plans:progress:end -->
 
 > **Status:** 0.1 draft. The engine and the playground use these inputs. The [tasks](#tasks) at the end of this page list what is left.
@@ -357,7 +357,8 @@ The engine checks all inputs before it makes a theme set. It reports every probl
 - [ ] Let a part override a feel, such as rounder buttons than cards. themetron-3 had this idea.
 - [-] Add the "embossed" feel from themetron-3: text shadow on raised parts
 - [-] Add a "vibrance" feel that sets the chroma of tints
-- [ ] Suggest font pairs, and match the x-height of fallback fonts with `size-adjust`
+- [x] Suggest font pairs in the playground: the Pairing chips and the Type and icons die
+- [ ] Match the x-height of fallback fonts with `size-adjust`
 - [>] Add Lightest and Darkest sliders that clamp the ramps. See [Plan: lightest and darkest limits](#base-and-action).
 - [>] Add a tinted white and black, as an advanced form of the Lightest and Darkest sliders
 - [x] Let the action color be a two-color gradient, for solid fills, soft buttons, and badges
