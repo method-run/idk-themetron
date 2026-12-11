@@ -282,6 +282,13 @@ test('the Bootstrap CSS export has its variables, with -rgb twins, for each mode
   assert.ok(css.includes(`--tm-bs-primary-hover: ${t('default', 'light', 'fill.action-hover')};`));
   assert.ok(css.includes(`--tm-bs-secondary: ${t('default', 'light', 'fill.quiet')};`));
   assert.ok(css.includes(`--tm-bs-primary: ${t('promo', 'dark', 'fill.action')};`), 'child themes set the helpers in dark mode too');
+  // Other parts that Bootstrap colors from Sass read the primary helpers too.
+  assert.match(css, /^\.list-group \{\n  --bs-list-group-active-color: var\(--tm-bs-primary-on\);\n  --bs-list-group-active-bg: var\(--tm-bs-primary\);/m);
+  for (const part of ['pagination-active-bg', 'nav-pills-link-active-bg', 'dropdown-link-active-bg', 'progress-bar-bg']) {
+    assert.match(css, new RegExp(`--bs-${part}: var\\(--tm-bs-primary\\);`), part);
+  }
+  assert.match(css, /^\.form-check-input:checked, .* \{ background-color: var\(--tm-bs-primary\); /m);
+  assert.doesNotMatch(css, /#0d6efd|13, 110, 253/i, 'no stock blue');
 });
 
 test('the Bootstrap CSS export with looks adds the tokens, and the looks on Bootstrap\'s classes', async () => {
