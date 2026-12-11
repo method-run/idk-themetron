@@ -255,19 +255,10 @@ A test compares the stable tokens with the newest release in `spec/versions/`. I
 1. Raise `CONTRACT_VERSION` in `src/manifest.js` past the breaking part of the newest release, for example from `0.1.0` to `0.2.0`. Do this once for each release, even when you remove more tokens.
 2. List the change under **Unreleased** in the changelog.
 
-To publish an alpha:
+Release with `npm run release:prepare`. It makes a release pull request, and the release workflow publishes the package when you merge it. See "Publish a new version" in the [README](../README.md "idk-themetron").
 
-1. If the contract changed since the last release or alpha, set `CONTRACT_VERSION` in `src/manifest.js` to the new alpha version, and run `npm run spec`.
-2. Run `npm version 0.2.0-alpha.0` for the first alpha of 0.2.0, and `npm version prerelease` for the next ones. It also runs `npm run spec:release`, which checks the versions and the stable tokens, but makes no copy.
-3. Push, and publish the package with `npm publish --tag next`.
-4. Make the GitHub release for the tag, with `--prerelease`. See "Publish a new version" in the [README](../README.md "idk-themetron").
-
-To release:
-
-1. If the contract changed, set `CONTRACT_VERSION` in `src/manifest.js` to the release version, such as `0.2.0` after `0.2.0-alpha.3`. Run `npm run spec`, and move the **Unreleased** notes under the new version.
-2. Run `npm version <patch|minor|major>`, or `npm version 0.2.0` after alphas. It also runs `npm run spec:release`, which copies the contract files to `spec/versions/<contract version>/`, and adds them to the version commit.
-3. Push, and publish the package.
-4. Make the GitHub release for the tag, with the notes from [CHANGELOG.md](../CHANGELOG.md "changelog"). See "Publish a new version" in the [README](../README.md "idk-themetron").
+- **A release:** `npm run release:prepare -- minor`, or `-- 0.2.0` after alphas. If the contract changed since its release, or it is still an alpha, add the new contract version: `--contract 0.2.0`. The script sets `CONTRACT_VERSION`, gives the `- **Unreleased:**` contract note the new version, and `npm run spec:release` copies the contract files to `spec/versions/<contract version>/`.
+- **An alpha:** `npm run release:prepare -- preminor` for the first alpha of the next minor, and `-- prerelease` for the next ones. If the contract changed since the last release or alpha, add an alpha contract version, such as `--contract 0.2.0-alpha.0`. The contract notes stay under **Unreleased** until the release, and `spec/versions/` gets no copy.
 
 `npm run spec:release` stops when:
 

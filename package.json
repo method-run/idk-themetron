@@ -90,6 +90,8 @@
     "fonts": "node scripts/font-choices.js",
     "spec:release": "node scripts/release-spec.js",
     "release:notes": "node scripts/release-notes.js",
+    "release:prepare": "node scripts/release-prepare.js",
+    "release:check": "node scripts/release-check.js",
     "version": "npm run spec:release && git add spec/versions",
     "examples": "node scripts/examples.js",
     "looks": "node scripts/looks.js",
