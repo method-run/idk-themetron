@@ -11,7 +11,7 @@ tags: [system/components]
 # Components
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 60% (3/5) · 3 dropped
+● 100% (4/4) · 4 dropped
 <!-- idk-plans:progress:end -->
 
 The component library is one CSS file. It has no JavaScript. Each component reads only `--tm-*` tokens, so it follows any themetron theme and both modes.
@@ -147,6 +147,9 @@ Each framework export can put the looks on the framework's own parts, so you don
 | Avatar | `tm-avatar` | |
 | Progress | `tm-progress` with a `span`, and `--value` | |
 | Tabs | `tm-tabs` with buttons that have `aria-selected` | |
+| Table | `tm-table` on a `<table>`, in a `tm-table-wrap` panel that scrolls sideways when the table is wide. `tm-num` on cells with numbers. Rows are one body line tall, with a line between them. | `--striped`, `--hover`; a row with `aria-selected="true"` takes the action tint |
+| Tooltip | `tm-tooltip` on a `popover` with `role="tooltip"`, and `tm-enter-fade` so it fades. The page shows it on hover and focus with `showPopover({ source: trigger })`, which anchors it above the trigger, or below when there is no room. Give the trigger `aria-describedby`. | Add `tm-invert` to show it in the other mode |
+| Toast | `tm-toast` on a `popover="manual"` with `role="status"`: a `tm-icon`, a `tm-toast-body` with `tm-toast-title` and `tm-toast-text`, and ghost buttons for an action and to close. Several toasts stack in a `tm-toasts` popover. | A theme class, such as `theme-danger`, gives it a status. Add `tm-invert` to show it in the other mode. |
 | Segmented control | `tm-segmented` with buttons that have `aria-pressed`, and `role="group"` with an `aria-label`. One control tall, borders included. | `--sm` |
 | Icon | `tm-icon` on a `<span>` with the icon's name, such as `<span class="tm-icon" aria-hidden="true">star</span>`. The names are in `ICONS` in `src/icons.js`. | `--filled`, `--outline` set the fill of one icon, such as a chosen star. |
 | Menu | `tm-menu` with `tm-menu-item` rows, `tm-menu-group` and `tm-menu-label` for groups, `tm-menu-note` for a note at the end of a row, and `tm-menu-empty` | The active row has `is-active`, and the chosen row `aria-selected="true"`, which shows a check. Set `--menu-item-font` on a row to give it its own font. A `tm-icon` in a row sits before its name. See below. |
@@ -197,8 +200,8 @@ Energy and Play set the motion: how fast parts move, and how far they travel and
 - [x] Add a dialog and a drawer
 - [x] Add a menu
 - [x] Add icons: Material Symbols, with a style, a fill, and a weight for each theme
-- [ ] Add a tooltip, a table, and a toast
-- [ ] Add a component test page with screenshots of each preset, to find visual regressions
+- [x] Add a tooltip, a table, and a toast
+- [-] Add a component test page with screenshots of each preset, to find visual regressions
 - [-] Make a neumorphic variant for alerts and badges, which now use a flat tint
 - [-] Publish the components as a separate package
 - [-] Let a part pick an ancestor theme for each of its pieces: the fill, the label, the border, and the focus ring. For example, a button with the fill of `brand` and the label of `default`. This is finer than the roles, and it stays in the components, so the token contract does not change. The audit checks each pair that it makes.

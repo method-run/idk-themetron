@@ -576,6 +576,102 @@
 .tm-menu-item:is(:hover, .is-active, [aria-current="true"]) .tm-menu-note { color: inherit; }
 .tm-menu-empty { padding: var(--tm-space-xs) var(--tm-space-sm); color: var(--tm-fg-base-muted); }
 
+/* ---- Table: a <table class="tm-table">. Rows are one body line tall, with the theme's spacing
+   above and below, and a line between them. The head is small, muted text over a stronger line.
+   A row with aria-selected="true" takes the action tint. Put .tm-num on cells with numbers, so
+   they line up on the right. For a wide table, put it in a .tm-table-wrap: a panel that
+   scrolls sideways. */
+
+.tm-table-wrap {
+  overflow-x: auto;
+  border: var(--tm-panel-border-width) solid var(--tm-panel-border);
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-bg-surface);
+}
+.tm-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--tm-fg-base);
+  font-family: var(--tm-font-body);
+  font-size: var(--tm-font-size-md);
+  line-height: var(--tm-leading-md);
+}
+.tm-table caption {
+  padding-block: var(--tm-space-xs);
+  caption-side: top;
+  text-align: start;
+  color: var(--tm-fg-base-muted);
+  font-size: var(--tm-font-size-sm);
+  line-height: var(--tm-leading-sm);
+}
+/* The line between rows is inside the padding, so each row stays on the rhythm grid. A cell
+   resets what a page's own th and td rules often set, such as capitals or a bottom line. */
+.tm-table :is(th, td) {
+  padding: max(0px, calc(var(--tm-space-xs) - var(--tm-border-width))) var(--tm-space-sm) var(--tm-space-xs);
+  border: 0;
+  border-top: var(--tm-border-width) solid var(--tm-border-base);
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  vertical-align: top;
+  white-space: normal;
+}
+.tm-table thead th {
+  padding-top: var(--tm-space-xs);
+  padding-bottom: max(0px, calc(var(--tm-space-xs) - var(--tm-border-width)));
+  border-top: 0;
+  border-bottom: var(--tm-border-width) solid var(--tm-border-base-strong);
+  color: var(--tm-fg-base-muted);
+  font-size: var(--tm-font-size-sm);
+  font-weight: var(--tm-font-weight-medium);
+  white-space: nowrap;
+}
+.tm-table thead + tbody tr:first-child > * { border-top: 0; }
+.tm-table tbody th { font-weight: var(--tm-font-weight-medium); }
+.tm-table .tm-num { text-align: end; font-variant-numeric: tabular-nums; }
+.tm-table-wrap > .tm-table caption { padding-inline: var(--tm-space-sm); }
+/* Stripes, for long rows that the eye must follow: every other row is sunken. */
+.tm-table--striped tbody tr:nth-child(even) { background: var(--tm-bg-sunken); }
+/* A row that you can choose: a tint on hover, and the action tint when it is chosen. */
+.tm-table--hover tbody tr:hover { background: var(--tm-tint-base); color: var(--tm-on-tint-base); }
+.tm-table tbody tr[aria-selected="true"] { background: var(--tm-tint-action); color: var(--tm-on-tint-action); }
+.tm-table tbody tr:is([aria-selected="true"], :hover) .tm-muted { color: inherit; }
+
+/* ---- Tooltip: a short label for a part, such as an icon button. A popover that the page shows
+   on hover and focus: showPopover({ source: trigger }) anchors it to the trigger, and it sits
+   above it, or below when there is no room. Give the trigger aria-describedby with the
+   tooltip's id. Add tm-enter-fade, so it fades in and out. It is usually in the other mode from
+   the page, so it stands out: add tm-invert. It is opaque, so tm-invert gives exactly the
+   other mode's colors. Browsers without anchor positioning show it where the page places it,
+   as top and left. */
+
+.tm-tooltip {
+  box-sizing: border-box;
+  max-width: min(18rem, calc(100vw - 2 * var(--tm-space-sm)));
+  margin: 0;
+  padding: var(--tm-space-xs) var(--tm-space-sm);
+  border: var(--tm-panel-border-width) solid var(--tm-panel-border);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-bg-surface);
+  color: var(--tm-fg-base);
+  font-family: var(--tm-font-body);
+  font-size: var(--tm-font-size-sm);
+  line-height: var(--tm-leading-tight-sm);
+  box-shadow: var(--tm-elevation-2);
+  pointer-events: none;
+}
+.tm-tooltip[popover] { position: fixed; inset: auto; }
+@supports (position-area: top) {
+  .tm-tooltip[popover] {
+    position-area: top;
+    position-try-fallbacks: flip-block, flip-inline;
+    margin-block: var(--tm-space-xs);
+  }
+}
+
 /* ---- Icon: a Material Symbols icon, by name, such as <span class="tm-icon" aria-hidden="true">star</span>.
    The font draws the word as one glyph. Thinness sets the fill and the line weight, and
    roundness the style (--tm-font-icon). An icon is 1.25 times the text size, centered on the
@@ -702,6 +798,32 @@
 }
 /* Its motion is the arrive look, tm-enter-arrive: see looks.css. */
 .tm-toast.is-open { pointer-events: auto; }
+/* Its parts: an icon, a body with a title and a line of text, and at the end an action button
+   and a close button (tm-button--ghost tm-button--sm, and --icon for the close). A theme class,
+   such as theme-danger, gives it a status: the icon and the title take the action color. */
+.tm-toast > .tm-icon { flex: none; color: var(--tm-fg-action); }
+.tm-toast-body { display: flex; flex-direction: column; min-width: 0; line-height: var(--tm-leading-tight-md); }
+.tm-toast-title { font-weight: var(--tm-font-weight-medium); }
+.tm-toast-text { color: var(--tm-fg-base-muted); font-size: var(--tm-font-size-sm); line-height: var(--tm-leading-tight-sm); }
+.tm-toast > .tm-button { flex: none; }
+.tm-toast > .tm-button:first-of-type { margin-inline-start: auto; }
+/* Several toasts: put them in a .tm-toasts popover="manual", and show it. They stack up from its
+   corner, the newest at the bottom. Each toast in it takes its own place in the stack. */
+.tm-toasts {
+  position: fixed;
+  inset: auto var(--tm-space-lg) var(--tm-space-lg) auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--tm-space-sm);
+  pointer-events: none;
+}
+.tm-toasts > .tm-toast { position: relative; inset: auto; }
 
 /* A list whose items arrive one after another. Give each item --i: 0, 1, 2, and so on. Add
    .is-in to the list to play it; take it off, and the items leave together, quickly. A sober
