@@ -3,7 +3,7 @@
 # staged version on npmjs.com, and then npm publishes it. Most pushes have a tag already, so
 # the first job finds nothing to do. npm trusts this workflow (trusted publishing), so there is
 # no npm token. Each step checks first, so a failed run can run again from the Actions tab.
-# See docs/plan-releases.md.
+# See "Publish a new version" in the README.
 name: Release
 
 on:

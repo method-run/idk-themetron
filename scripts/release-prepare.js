@@ -1,6 +1,6 @@
 // Make a release pull request: a branch with the new version, its notes, and the contract files.
 // When it is merged, the release workflow publishes the package and makes the tag and the
-// GitHub release. See docs/plan-releases.md.
+// GitHub release. See "Publish a new version" in the README.
 // Usage: npm run release:prepare -- <patch|minor|major|prerelease|preminor|version> [--contract <version>] [--no-push]
 //   --contract  the new contract version, when the contract changed since its last release.
 //               Only a person can decide it. See "Versions" in spec/consumers.md.
