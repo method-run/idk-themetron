@@ -17,6 +17,7 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 ## Unreleased
 
 - **Bootstrap CSS: no stock blue.** The export now sets the parts that Bootstrap colors from Sass: the active item of a list group, a page, a pill, and a menu, the progress bar, checks, the range thumb, and focus rings. They take the theme's primary fill, and a theme class changes them too. Bootstrap still draws the check mark and the switch knob white. The Sass export already did this.
+- **Subpath exports.** `@method-run/idk-themetron/engine`, `/export`, and `/contract` each export a part of the root, with types. Each name of the root is in exactly one of them, and the root still exports every name. Additions only: the token contract does not change.
 
 ## 0.5.1
 

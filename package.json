@@ -34,6 +34,18 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
     },
+    "./engine": {
+      "types": "./src/engine.d.ts",
+      "default": "./src/engine.js"
+    },
+    "./export": {
+      "types": "./src/exporters.d.ts",
+      "default": "./src/exporters.js"
+    },
+    "./contract": {
+      "types": "./src/contract.d.ts",
+      "default": "./src/contract.js"
+    },
     "./components.css": "./components/components.css",
     "./components.min.css": "./components/components.min.css",
     "./looks.css": "./components/looks.css",
