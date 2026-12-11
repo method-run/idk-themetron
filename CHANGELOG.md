@@ -16,6 +16,8 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 
 ## Unreleased
 
+- **Bootstrap CSS: no stock blue.** The export now sets the parts that Bootstrap colors from Sass: the active item of a list group, a page, a pill, and a menu, the progress bar, checks, the range thumb, and focus rings. They take the theme's primary fill, and a theme class changes them too. Bootstrap still draws the check mark and the switch knob white. The Sass export already did this.
+
 ## 0.5.1
 
 - **More contrast makes edges and subtle parts stronger, with WCAG 2 too.** In the more-contrast variant, `fg-base-subtle`, `border-base-strong`, `border-base-field`, and `border-action` now pass 4.5:1, not 3:1. WCAG 2 asks 3:1 for parts that are not text at every level, so before, they did not change. APCA already asked more (Lc 60). The token names stay the same: a patch to the contract.
