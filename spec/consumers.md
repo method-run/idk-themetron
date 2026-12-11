@@ -12,7 +12,7 @@ aliases: [Using themetron in a site or library]
 # Using themetron in a site or library
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 94% (17/18) · 1 dropped
+● 100% (17/17) · 1 dropped
 <!-- idk-plans:progress:end -->
 
 > **Status:** contract 0.5.1, released with package 0.5.1. Until 1.0, a minor version can change stable tokens. Each change is listed in the [changelog](#changelog).
