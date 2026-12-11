@@ -41,7 +41,7 @@ jobs:
 
   # The npm environment can ask the maintainer to approve the run, as a last check.
   publish:
-    name: Publish ${{ needs.check.outputs.version }}
+    name: Publish a new version
     needs: check
     if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest

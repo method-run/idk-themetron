@@ -66,7 +66,7 @@ CI on the pull request also checks that the version is higher than the newest on
 
 1. **Find a new version** reads the version from `package.json`. If the tag `v<version>` exists, it stops. So most pushes do nothing.
 
-Then **Publish**:
+Then **Publish a new version**:
 
 1. Installs npm 11.5.1 or newer, for trusted publishing.
 2. Runs `npm ci`, `npm test`, `npm run docs:check`, and `npm pack --dry-run`.
