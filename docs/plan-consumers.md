@@ -10,7 +10,7 @@ tags: [system/consumers/plan-consumers]
 # Plan: make themes easier to use
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 91% (11/12) · 1 dropped
+● 100% (11/11) · 1 dropped
 <!-- idk-plans:progress:end -->
 
 This plan looks at four ideas. We talked them through on 2026-11-20, and each section has the decisions:
@@ -20,7 +20,7 @@ This plan looks at four ideas. We talked them through on 2026-11-20, and each se
 3. **More packages:** split themetron into several npm packages. **Not yet.** Use subpath exports in one package now. Split only when a part needs its own dependencies.
 4. **Format previews:** show each export format on the stock parts of its framework, such as Bootstrap's buttons. **Yes**, without MUI. A Bootstrap preview is on the branch `plan/format-previews`, to try.
 
-The recipes page stays. It explains the looks, and it is the fallback for sites that cannot load another stylesheet. The recipes are made from the same source as the looks, so they cannot drift.
+The recipes page stays. It explains the looks, and it is the fallback for sites that cannot load another stylesheet. The recipes are written by hand, so they can drift from the looks.
 
 ## The problem
 
@@ -137,7 +137,7 @@ A look sets colors, edges, radius, shadows, shine, and transitions. It does not 
 
 - The name is **look**. "Skin" read badly in code.
 - A look comes as a class, a Tailwind `@utility`, and a Sass mixin, all from one source: `looks.css`. `components.css` imports it, and its rules name the components too, so markup does not change.
-- The recipes stay, and explain the looks: each recipe is "what this look does, in plain CSS", made from the same source. They are the fallback for a site that cannot load `looks.css`.
+- The recipes stay, and explain the looks: each recipe is "what this look does, in plain CSS". They are written by hand. They are the fallback for a site that cannot load `looks.css`.
 - Every look starts as experimental, like the motion tokens. A look becomes stable after idk-plans uses it for a release or two.
 - The first release has every look in the table, motion too.
 - Motion keeps its own prefix, `tm-enter-*`. Motion is how a part comes and goes, not how it looks, so a part can have one of each: `class="tm-look-surface tm-enter-pop"`.
@@ -224,7 +224,6 @@ With the **Themetron looks** switch, the Bootstrap CSS export also puts the look
 - [x] Build `looks.css` and the `looks` export, and move `components.css` onto it
 - [x] Make a Tailwind `@utility` and a Sass mixin for each look, from the same source, with a test that the three match
 - [x] List the looks in the token manifest, with their states and tokens, as experimental
-- [ ] Make each recipe from its look's source
 - [x] Write the agent guide, `llms.txt`, from the manifest, with a test
 - [x] Add subpath exports for the engine, the exporters, the contract, and the CSS
 - [-] Decide whether to make a Vite or PostCSS plugin, as the first separate package

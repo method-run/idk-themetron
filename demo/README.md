@@ -11,7 +11,7 @@ tags: [system/playground]
 # Playground
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 88% (8/9)
+● 100% (8/8)
 <!-- idk-plans:progress:end -->
 
 The playground is a web page with the inputs on the left and the result on the right. Each change rebuilds the themes at once.
@@ -62,4 +62,3 @@ There are two ways to run it:
 - [x] Show several themes at once: side by side, and nested in their parents
 - [x] Show the theme's motion: a dialog, a sidebar, and a sliding dot
 - [x] Edit the tree as cards, one for each theme, with overrides that a child can add and remove
-- [ ] Add sample pages for other kinds of sites, such as a blog and a dashboard
