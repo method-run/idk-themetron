@@ -1,17 +1,21 @@
-# Check each pull request, and each push to main: the docs tree, the tests on each Node version
-# that package.json supports, the site build, and the version and notes of a release. The
-# repository is public, so these runs are free on GitHub's standard runners.
+# Check each pull request, each merge queue group, and each push to main: the docs tree, the
+# tests on each Node version that package.json supports, the site build, and the version and
+# notes of a release. A pull request runs the checks on its own commits. The merge queue runs
+# them again on the pull request rebased onto main, so the result that lands has passed too.
+# The repository is public, so these runs are free on GitHub's standard runners.
 name: CI
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-# A new push to a pull request stops the run for its older commit.
+# A new push to a pull request stops the run for its older commit. Each merge queue group has
+# its own ref, so groups do not stop each other.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -67,10 +71,11 @@ jobs:
           path: test-results/looks-check
 
   # A pull request that changes the version is a release: the version must be above npm's, and
-  # CHANGELOG.md must have its notes. Other pull requests pass at once.
+  # CHANGELOG.md must have its notes. Other pull requests pass at once. It runs on pull requests
+  # and in the merge queue, not on a push to main.
   release:
     name: Release version and notes
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

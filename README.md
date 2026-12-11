@@ -81,6 +81,8 @@ npm run looks       # write the Sass, Tailwind, and minified forms of the looks 
 npx themetron check site.css  # list the themetron tokens that a stylesheet reads
 ```
 
+Turn on the git hooks once: `git config core.hooksPath .githooks`. Before a commit, the hook runs `idk-plans fix` and adds the files that it changed. Before a push, it runs `idk-plans check` and the tests. CI runs all the checks on each pull request, and again in the merge queue, on the pull request rebased onto main. A pull request lands only if that result passes.
+
 <details>
 <summary>Publish a new version (for the maintainer)</summary>
 
@@ -92,7 +94,7 @@ A release is a pull request. When you merge it, the release workflow publishes t
    - The script makes the branch `release/<version>`, sets the version, moves the notes under it, makes the spec and the examples, copies a released contract to `spec/versions/`, and runs the tests and the docs check. Then it commits, pushes, and opens the pull request, with the notes as its body.
    - Add `--no-push` to stop after the commit and look at it first.
 3. Review the pull request. CI checks that the version is above every version on npm, and that `CHANGELOG.md` has its notes.
-4. Merge it. The release workflow tests the package, makes the tag and the GitHub release, and stages the version on npm, with provenance. An alpha goes to the `next` dist-tag, and its GitHub release is a pre-release. If the `npm` environment asks for approval, approve the run in the Actions tab.
+4. Merge it, with **Merge when ready**. The merge queue runs the checks again, and then the release workflow tests the package, makes the tag and the GitHub release, and stages the version on npm, with provenance. An alpha goes to the `next` dist-tag, and its GitHub release is a pre-release. If the `npm` environment asks for approval, approve the run in the Actions tab.
 5. Approve the staged version on npmjs.com, with 2FA. Or run `npm stage list @method-run/idk-themetron`, then `npm stage approve <id>`. Until you approve it, the version is not public. The run's summary shows a reminder.
 
 If a step of the workflow fails, fix the cause, and click **Re-run failed jobs** on that run. Each step checks first, so it does not tag or stage twice. A new run does not help: the tag exists, so it finds nothing to do.
