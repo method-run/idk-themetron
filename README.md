@@ -1,7 +1,7 @@
 # idk-themetron
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 92% (58/63) · 9 deferred · 9 dropped
+◐ 91% (52/57) · 9 deferred · 9 dropped
 <!-- idk-plans:progress:end -->
 
 idk-themetron (themetron for short) makes design-token themes from a few inputs that people understand: a base color, an action color (one color, or a two-color gradient), fonts, icons, and "feels" such as roundness, depth, and shininess. Themes form a tree: a child, such as a danger theme, changes a few settings of its parent. Every text and background pair in the theme passes the contrast standard that you choose: WCAG 2, or APCA with the WCAG 2 minimums as a floor.
@@ -86,7 +86,21 @@ Turn on the git hooks once: `git config core.hooksPath .githooks`. Before a comm
 <details>
 <summary>Publish a new version (for the maintainer)</summary>
 
-A release is a pull request. When you merge it, the release workflow publishes the package. See [Plan: release from CI](./docs/plan-releases.md "plan-releases").
+A release is a pull request. When it lands, `.github/workflows/release.yml` makes the tag and the GitHub release, and stages the version on npm. You approve the staged version, and npm publishes it. So each package comes from a reviewed commit on GitHub, with provenance, and no npm token can expire or leak.
+
+```mermaid
+flowchart LR
+  prep["npm run release:prepare -- minor"] --> pr["Release PR: version and notes"]
+  pr -->|merge queue| main[main]
+  main --> check{"Tag for this version?"}
+  check -->|yes| stop[Nothing to do]
+  check -->|no| test["Test and pack"]
+  test --> tag["Tag and GitHub release"]
+  tag --> stage["npm stage publish, with provenance"]
+  stage -->|you approve, with 2FA| npm[Published on npm]
+```
+
+You decide when to release, the kind of version, and the contract version when the contract changed. The rest is the script and the workflow.
 
 1. List the changes under **Unreleased** in [CHANGELOG.md](./CHANGELOG.md "changelog"). If the token contract changed, list its changes as a `- **Unreleased:**` note in the [contract changelog](./spec/consumers.md#changelog "consumers") too.
 2. On main, with no changes, run `npm run release:prepare -- minor`. Use `patch`, `minor`, `major`, `prerelease` (the next alpha), `preminor` (the first alpha of the next minor), or a version such as `0.6.0`.
@@ -99,7 +113,18 @@ A release is a pull request. When you merge it, the release workflow publishes t
 
 If a step of the workflow fails, fix the cause, and click **Re-run failed jobs** on that run. Each step checks first, so it does not tag or stage twice. A new run does not help: the tag exists, so it finds nothing to do.
 
-**When CI is down,** publish by hand from a clean main: run steps 1 and 2 with `--no-push`, then `git switch main && git merge --ff-only release/<version>`, `npm publish`, `git tag -a v<version> -m v<version>`, `git push --follow-tags`, and `gh release create v<version> --title v<version> --notes "$(npm run -s release:notes)"`. For an alpha, add `--tag next` to `npm publish` and `--prerelease` to `gh release create`. With trusted publishing only, `npm publish` from a laptop fails: first allow tokens again in the package settings on npmjs.com.
+<details>
+<summary>The settings that this depends on</summary>
+
+- **npmjs.com, Trusted publishing:** GitHub Actions, with the owner `method-run`, the repository `idk-themetron`, the workflow `release.yml`, and the environment `npm`. Its permission is staging only, npm's default since September 2026: the workflow can stage a version, and only you can publish it.
+- **npmjs.com, Publishing access:** two-factor authentication required, and tokens not allowed.
+- **GitHub, the `npm` environment:** the publish job runs in it. Give it a required reviewer to approve each run as well. Only that job has `contents: write` and `id-token: write`.
+- **GitHub, the "Main" ruleset:** pull requests only, rebase only, the six CI checks, and the merge queue. Repository admins can bypass it.
+- **The workflow** installs the newest npm 11, for trusted publishing and `npm stage`.
+
+</details>
+
+**When CI is down,** publish by hand from a clean main, as a repository admin, because the ruleset blocks direct pushes to main: run steps 1 and 2 with `--no-push`, then `git switch main && git merge --ff-only release/<version>`, `npm publish`, `git tag -a v<version> -m v<version>`, `git push --follow-tags`, and `gh release create v<version> --title v<version> --notes "$(npm run -s release:notes)"`. For an alpha, add `--tag next` to `npm publish` and `--prerelease` to `gh release create`. With trusted publishing only, `npm publish` from a laptop fails: first allow tokens again in the package settings on npmjs.com.
 
 </details>
 
@@ -115,7 +140,6 @@ If a step of the workflow fails, fix the cause, and click **Re-run failed jobs**
 - [Engine](./src/README.md "engine"): The JavaScript that turns inputs into a theme, and a theme into CSS, DTCG JSON, Tailwind, or the theme formats of UI libraries. It has no dependencies and runs in Node and in browsers. ● 100% (1/1)
 - [Playground](./demo/README.md "playground"): A web page where you change the inputs and see the components, palettes, tokens, and contrast audit change at once, in light and dark mode. ◐ 88% (8/9)
 - [Changelog](./CHANGELOG.md "changelog"): What changed in each version of the npm package. The token contract has its own changelog, in the consumers spec.
-- [Plan: release from CI](./docs/plan-releases.md "plan-releases"): Release a new version by merging a pull request. Then GitHub Actions tests the package, makes the tag and the GitHub release, and stages the version on npm for the maintainer to approve. ● 100% (6/6)
 <!-- idk-plans:children:end -->
 
 ## Tasks
