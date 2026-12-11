@@ -11,7 +11,7 @@ tags: [system/tokens]
 # Tokens
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 91% (11/12) · 3 deferred
+● 100% (11/11) · 3 deferred · 1 dropped
 <!-- idk-plans:progress:end -->
 
 > **Status:** 0.1 draft. The engine makes these tokens.
@@ -334,4 +334,4 @@ Then any themetron theme set works with it, and so do the inputs and the playgro
 - [x] Export for shadcn/ui theme variables
 - [x] Export for MUI, DaisyUI, and Bootstrap 5 theme variables
 - [x] Add a command-line tool: `themetron build inputs.json --format css`
-- [ ] Use the DTCG resolver format for themes and modes, when tools support it
+- [-] Use the DTCG resolver format for themes and modes, when tools support it
