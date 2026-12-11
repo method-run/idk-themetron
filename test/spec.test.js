@@ -142,7 +142,8 @@ test('check skips token definitions, and finds unknown and experimental reads', 
 });
 
 test('the published URLs name the generated files, and the schema has its URL as $id', () => {
-  const names = Object.keys(specFiles()).map((file) => file.replace('spec/', ''));
+  // The agent guide, llms.txt, is published at the site root, not in schema/.
+  const names = Object.keys(specFiles()).filter((file) => file.endsWith('.json')).map((file) => file.replace('spec/', ''));
   assert.deepEqual([INPUTS_SCHEMA_URL, MANIFEST_URL].map((url) => url.replace(SPEC_URL, '')).sort(), names.sort());
   assert.equal(inputsSchema().$id, INPUTS_SCHEMA_URL);
 });

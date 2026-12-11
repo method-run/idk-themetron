@@ -45,6 +45,8 @@ await writeFile(play, (await readFile(play, 'utf8')).replace('<span>playground</
 const schemaDir = path.join(OUT, new URL(SPEC_URL).pathname.split('/').filter(Boolean).slice(1).join('/'));
 await mkdir(schemaDir, { recursive: true });
 for (const file of ['tokens.manifest.json', 'inputs.schema.json']) await cp(path.join(ROOT, 'spec', file), path.join(schemaDir, file));
+// The agent guide goes at the site root, where agents look first.
+await cp(path.join(ROOT, 'spec', 'llms.txt'), path.join(OUT, 'llms.txt'));
 const versions = path.join(ROOT, 'spec', 'versions');
 if (existsSync(versions)) await cp(versions, schemaDir, { recursive: true });
 

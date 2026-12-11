@@ -6,6 +6,7 @@ import { primitiveEntries, semanticEntries } from './export.js';
 import { ANIMATIONS, FEELS, REMOVED_FEELS, TYPE_VARIANCE, PRESETS, ROOT, ROLES, INHERIT, CONTRAST_METHODS, CONTRAST_MODELS, INPUTS_VERSION, THEME_NAME, FONT_URL, FONT_WEIGHT, FONT_STYLES, GRADIENT_DEFAULTS } from './inputs.js';
 import { ICON_DEFAULTS, ICON_STYLES, ICON_WEIGHT } from './icons.js';
 import { LOOKS, lookClass, parseLooks } from './looks.js';
+import { agentGuide } from './guide.js';
 
 // The version of the token contract. It is not the package version.
 // Major: a stable token is removed or renamed, or its type or meaning changes.
@@ -332,11 +333,14 @@ export function inputsSchema({ id = INPUTS_SCHEMA_URL } = {}) {
 
 const json = (data) => `${JSON.stringify(data, null, 2)}\n`;
 
-// The generated files in spec/, as { path: text }.
+// The generated files in spec/, as { path: text }. The agent guide is not part of a released
+// contract, so releaseFiles leaves it out.
 export function specFiles({ looksCss } = {}) {
+  const manifest = tokenManifest({ looksCss });
   return {
-    'spec/tokens.manifest.json': json(tokenManifest({ looksCss })),
+    'spec/tokens.manifest.json': json(manifest),
     'spec/inputs.schema.json': json(inputsSchema()),
+    'spec/llms.txt': agentGuide(manifest),
   };
 }
 

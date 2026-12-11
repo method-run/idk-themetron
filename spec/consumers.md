@@ -12,7 +12,7 @@ aliases: [Using themetron in a site or library]
 # Using themetron in a site or library
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 88% (16/18) · 1 dropped
+◐ 94% (17/18) · 1 dropped
 <!-- idk-plans:progress:end -->
 
 > **Status:** contract 0.5.1, released with package 0.5.1. Until 1.0, a minor version can change stable tokens. Each change is listed in the [changelog](#changelog).
@@ -28,7 +28,9 @@ The contract is in three files. The code makes them, and a test fails when they 
 | [`components/components.css`](../components/components.css) | The reference components. They follow this contract. |
 | [`components/looks.css`](../components/looks.css) | The looks: the appearance of the components, for your own elements, such as `tm-look-fill`. Also as Sass mixins and Tailwind utilities. See [Looks](../components/README.md#looks "components"). |
 
-From the package: `@method-run/idk-themetron/spec/tokens.manifest.json`, `@method-run/idk-themetron/spec/inputs.schema.json`, `@method-run/idk-themetron/components.css`, and the looks: `/looks.css`, `/looks.scss`, and `/looks.tailwind.css`. `/components.min.css` and `/looks.min.css` are the same CSS, minified, for sites that serve the files as they are.
+**For AI agents:** [`spec/llms.txt`](./llms.txt) is a short guide to this contract, in order: the format to build, the rules, the theme names, the looks, the stable tokens, the pairs that pass, and the check. `npm run spec` makes it from the manifest. The site serves it at [method-run.github.io/idk-themetron/llms.txt](https://method-run.github.io/idk-themetron/llms.txt).
+
+From the package: `@method-run/idk-themetron/spec/llms.txt`, `@method-run/idk-themetron/spec/tokens.manifest.json`, `@method-run/idk-themetron/spec/inputs.schema.json`, `@method-run/idk-themetron/components.css`, and the looks: `/looks.css`, `/looks.scss`, and `/looks.tailwind.css`. `/components.min.css` and `/looks.min.css` are the same CSS, minified, for sites that serve the files as they are.
 
 The site also publishes them at fixed URLs:
 
