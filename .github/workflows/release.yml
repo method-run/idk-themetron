@@ -1,5 +1,6 @@
 # Release on merge: when the version in package.json on main has no tag yet, test the package,
-# publish it to npm, and make the tag and the GitHub release. Most pushes have a tag already, so
+# make the tag and the GitHub release, and stage the version on npm. The maintainer approves the
+# staged version on npmjs.com, and then npm publishes it. Most pushes have a tag already, so
 # the first job finds nothing to do. npm trusts this workflow (trusted publishing), so there is
 # no npm token. Each step checks first, so a failed run can run again from the Actions tab.
 # See docs/plan-releases.md.
@@ -60,21 +61,14 @@ jobs:
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
-      # Trusted publishing needs npm 11.5.1 or newer.
+      # Trusted publishing needs npm 11.5.1 or newer. npm stage needs a newer npm 11 still.
       - run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm test
       - run: npm run docs:check
       - run: npm pack --dry-run
-      - name: Publish to npm
-        run: |
-          if npm view "@method-run/idk-themetron@$VERSION" version > /dev/null 2>&1; then
-            echo "npm has $VERSION already."
-          elif [[ "$VERSION" == *-* ]]; then
-            npm publish --provenance --tag next
-          else
-            npm publish --provenance
-          fi
+      # The tag and the GitHub release come before the stage, because npm cannot stage a version
+      # twice. So a run that failed at the stage can run again: the first two steps skip.
       - name: Tag
         run: |
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
@@ -93,3 +87,20 @@ jobs:
             pre=$([[ "$VERSION" == *-* ]] && echo --prerelease || true)
             gh release create "v$VERSION" --title "v$VERSION" --notes "$(npm run -s release:notes)" $pre
           fi
+      # A staged version is not public. The maintainer approves it on npmjs.com, with 2FA, and
+      # then npm publishes it. The dist-tag is set here, and approval cannot change it.
+      - name: Stage on npm
+        run: |
+          if npm view "@method-run/idk-themetron@$VERSION" version > /dev/null 2>&1; then
+            echo "npm has $VERSION already."
+            exit 0
+          fi
+          tag=$([[ "$VERSION" == *-* ]] && echo next || echo latest)
+          if ! npm stage publish --provenance --tag "$tag"; then
+            if npm stage list @method-run/idk-themetron 2>/dev/null | grep -qF "$VERSION"; then
+              echo "$VERSION is staged already."
+            else
+              exit 1
+            fi
+          fi
+          echo "::notice title=Approve $VERSION on npm::$VERSION is staged. Approve it on npmjs.com, or run npm stage list, then npm stage approve <id>."

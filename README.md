@@ -92,9 +92,10 @@ A release is a pull request. When you merge it, the release workflow publishes t
    - The script makes the branch `release/<version>`, sets the version, moves the notes under it, makes the spec and the examples, copies a released contract to `spec/versions/`, and runs the tests and the docs check. Then it commits, pushes, and opens the pull request, with the notes as its body.
    - Add `--no-push` to stop after the commit and look at it first.
 3. Review the pull request. CI checks that the version is above every version on npm, and that `CHANGELOG.md` has its notes.
-4. Merge it. The release workflow tests the package, publishes it to npm with provenance, and makes the tag and the GitHub release. An alpha goes to the `next` dist-tag, and its GitHub release is a pre-release. If the `npm` environment asks for approval, approve the run in the Actions tab.
+4. Merge it. The release workflow tests the package, makes the tag and the GitHub release, and stages the version on npm, with provenance. An alpha goes to the `next` dist-tag, and its GitHub release is a pre-release. If the `npm` environment asks for approval, approve the run in the Actions tab.
+5. Approve the staged version on npmjs.com, with 2FA. Or run `npm stage list @method-run/idk-themetron`, then `npm stage approve <id>`. Until you approve it, the version is not public. The run's summary shows a reminder.
 
-If a step of the workflow fails, fix the cause, and run the workflow again from the Actions tab. Each step checks first, so it does not publish or tag twice.
+If a step of the workflow fails, fix the cause, and click **Re-run failed jobs** on that run. Each step checks first, so it does not tag or stage twice. A new run does not help: the tag exists, so it finds nothing to do.
 
 **When CI is down,** publish by hand from a clean main: run steps 1 and 2 with `--no-push`, then `git switch main && git merge --ff-only release/<version>`, `npm publish`, `git tag -a v<version> -m v<version>`, `git push --follow-tags`, and `gh release create v<version> --title v<version> --notes "$(npm run -s release:notes)"`. For an alpha, add `--tag next` to `npm publish` and `--prerelease` to `gh release create`. With trusted publishing only, `npm publish` from a laptop fails: first allow tokens again in the package settings on npmjs.com.
 
@@ -112,7 +113,7 @@ If a step of the workflow fails, fix the cause, and run the workflow again from 
 - [Engine](./src/README.md "engine"): The JavaScript that turns inputs into a theme, and a theme into CSS, DTCG JSON, Tailwind, or the theme formats of UI libraries. It has no dependencies and runs in Node and in browsers. ● 100% (1/1)
 - [Playground](./demo/README.md "playground"): A web page where you change the inputs and see the components, palettes, tokens, and contrast audit change at once, in light and dark mode. ◐ 88% (8/9)
 - [Changelog](./CHANGELOG.md "changelog"): What changed in each version of the npm package. The token contract has its own changelog, in the consumers spec.
-- [Plan: release from CI](./docs/plan-releases.md "plan-releases"): Release a new version by merging a pull request. Then GitHub Actions tests the package, publishes it to npm, and makes the tag and the GitHub release. ◐ 66% (4/6)
+- [Plan: release from CI](./docs/plan-releases.md "plan-releases"): Release a new version by merging a pull request. Then GitHub Actions tests the package, makes the tag and the GitHub release, and stages the version on npm for the maintainer to approve. ◐ 66% (4/6)
 <!-- idk-plans:children:end -->
 
 ## Tasks
