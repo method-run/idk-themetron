@@ -10,7 +10,7 @@ tags: [system/plan-releases]
 # Plan: release from CI
 
 <!-- idk-plans:progress:start (generated) -->
-○ 0% (0/6)
+◐ 66% (4/6)
 <!-- idk-plans:progress:end -->
 
 Today the maintainer releases from a laptop, with nine steps by hand. This plan moves the release to GitHub Actions:
@@ -46,12 +46,12 @@ flowchart LR
 <details>
 <summary>1. The release pull request</summary>
 
-A new script, `npm run release:prepare <patch|minor|major|version>`:
+A new script, `npm run release:prepare -- <patch|minor|major|prerelease|preminor|version> [--contract <version>] [--no-push]`:
 
 1. Makes the branch `release/<version>` from main.
 2. Sets the version in `package.json` and `package-lock.json`, with `npm version --no-git-tag-version`.
 3. Moves the **Unreleased** notes in `CHANGELOG.md` under `## <version>`.
-4. If the contract changed, it stops and asks for the new `CONTRACT_VERSION`. Only a person can decide that. Then it moves the contract notes in `spec/consumers.md` too.
+4. If the contract changed, it stops and asks for the new `CONTRACT_VERSION`, with `--contract`. Only a person can decide that. Then it gives the `- **Unreleased:**` contract note in `spec/consumers.md` the new version too.
 5. Runs `npm run spec`, `npm run examples`, `npm run spec:release`, `npm test`, and `npm run docs:check`.
 6. Commits "Release <version>", pushes, and opens the pull request with the notes as its body.
 
@@ -62,16 +62,20 @@ CI on the pull request also checks that the version is higher than the newest on
 <details>
 <summary>2. The release workflow</summary>
 
-`.github/workflows/release.yml` runs on each push to main:
+`.github/workflows/release.yml` runs on each push to main. It has two jobs:
 
-1. Reads the version from `package.json`. If the tag `v<version>` exists, it stops. So most pushes do nothing.
+1. **Find a new version** reads the version from `package.json`. If the tag `v<version>` exists, it stops. So most pushes do nothing.
+
+Then **Publish**:
+
+1. Installs npm 11.5.1 or newer, for trusted publishing.
 2. Runs `npm ci`, `npm test`, `npm run docs:check`, and `npm pack --dry-run`.
 3. If npm does not have the version yet, runs `npm publish --provenance`. An alpha, such as `0.4.0-alpha.0`, goes to the `next` dist-tag, not `latest`.
 4. Makes an annotated tag `v<version>` on the commit, and the GitHub release with `npm run -s release:notes`. An alpha is a pre-release.
 
 Each step checks first, so a run that failed halfway can run again from the Actions tab.
 
-The job has `permissions: { contents: write, id-token: write }`, and runs in a GitHub environment named `npm`. The environment can require the maintainer's approval before the job runs, as a last check.
+Only the publish job has `permissions: { contents: write, id-token: write }`, and runs in a GitHub environment named `npm`. The environment can require the maintainer's approval before the job runs, as a last check. Because the first job decides, a push without a new version asks for no approval.
 
 </details>
 
@@ -96,9 +100,9 @@ The README's "Publish a new version" steps become these steps, with the old ones
 
 ## Tasks
 
-- [ ] Write `scripts/release-prepare.js`, and add `npm run release:prepare`
-- [ ] Check the version and the changelog section in CI on release pull requests
-- [ ] Write `.github/workflows/release.yml`, with the `npm` environment
+- [x] Write `scripts/release-prepare.js`, and add `npm run release:prepare`
+- [x] Check the version and the changelog section in CI on release pull requests
+- [x] Write `.github/workflows/release.yml`, with the `npm` environment
 - [ ] Add the trusted publisher on npmjs.com, and make the first release from CI
 - [ ] Turn off token publishing on npmjs.com
-- [ ] Update "Publish a new version" in the README
+- [x] Update "Publish a new version" in the README

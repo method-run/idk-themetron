@@ -1,7 +1,7 @@
 # idk-themetron
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 80% (51/63) · 9 deferred · 9 dropped
+◐ 87% (55/63) · 9 deferred · 9 dropped
 <!-- idk-plans:progress:end -->
 
 idk-themetron (themetron for short) makes design-token themes from a few inputs that people understand: a base color, an action color (one color, or a two-color gradient), fonts, icons, and "feels" such as roundness, depth, and shininess. Themes form a tree: a child, such as a danger theme, changes a few settings of its parent. Every text and background pair in the theme passes the contrast standard that you choose: WCAG 2, or APCA with the WCAG 2 minimums as a floor.
@@ -84,17 +84,19 @@ npx themetron check site.css  # list the themetron tokens that a stylesheet read
 <details>
 <summary>Publish a new version (for the maintainer)</summary>
 
-[Plan: release from CI](./docs/plan-releases.md "plan-releases") will replace these steps with a release pull request.
+A release is a pull request. When you merge it, the release workflow publishes the package. See [Plan: release from CI](./docs/plan-releases.md "plan-releases").
 
-1. If the token contract changed, raise `CONTRACT_VERSION` and move the **Unreleased** notes of the [contract changelog](./spec/consumers.md#changelog "consumers") under it. See [Versions](./spec/consumers.md#versions "consumers").
-2. In [CHANGELOG.md](./CHANGELOG.md "changelog"), move the **Unreleased** notes under a heading for the new package version, such as `## 0.3.0`.
-3. Run `npm run spec`, `npm test`, and `npm run docs:check`. All must pass.
-4. Run `npm pack --dry-run`, and read the list of files. The package holds only `src/`, `bin/`, `spec/` (but not `spec/versions/`), `components/components.css`, `components/components.min.css`, the looks (`components/looks.css`, `looks.min.css`, `_looks.scss`, and `looks.tailwind.css`), the README, the changelog, and the license.
-5. If you changed a public function or the inputs, update `src/index.d.ts`. A test fails when `index.js` exports a name that `index.d.ts` does not declare.
-6. Run `npm version patch`, `npm version minor`, or `npm version major`. This changes the version in `package.json`, and makes a commit and a tag. The package version goes up whenever the contract version does, by at least as much.
-7. Run `npm publish --access public`. npm makes a scoped package private unless you ask, so use `--access public`. (`publishConfig` in `package.json` also sets it.) `prepublishOnly` runs the tests and the docs check first.
-8. Run `git push --follow-tags`.
-9. Make the GitHub release for the tag, with the changelog's notes for the version: `gh release create v0.3.0 --title v0.3.0 --notes "$(npm run -s release:notes)"`. `release:notes` prints the section of `CHANGELOG.md` for the version in `package.json`. For an alpha, add `--prerelease`.
+1. List the changes under **Unreleased** in [CHANGELOG.md](./CHANGELOG.md "changelog"). If the token contract changed, list its changes as a `- **Unreleased:**` note in the [contract changelog](./spec/consumers.md#changelog "consumers") too.
+2. On main, with no changes, run `npm run release:prepare -- minor`. Use `patch`, `minor`, `major`, `prerelease` (the next alpha), `preminor` (the first alpha of the next minor), or a version such as `0.6.0`.
+   - If the contract changed since its release, the script stops before it changes anything. Pick the new contract version (see [Versions](./spec/consumers.md#versions "consumers")), and add it: `npm run release:prepare -- minor --contract 0.6.0`.
+   - The script makes the branch `release/<version>`, sets the version, moves the notes under it, makes the spec and the examples, copies a released contract to `spec/versions/`, and runs the tests and the docs check. Then it commits, pushes, and opens the pull request, with the notes as its body.
+   - Add `--no-push` to stop after the commit and look at it first.
+3. Review the pull request. CI checks that the version is above every version on npm, and that `CHANGELOG.md` has its notes.
+4. Merge it. The release workflow tests the package, publishes it to npm with provenance, and makes the tag and the GitHub release. An alpha goes to the `next` dist-tag, and its GitHub release is a pre-release. If the `npm` environment asks for approval, approve the run in the Actions tab.
+
+If a step of the workflow fails, fix the cause, and run the workflow again from the Actions tab. Each step checks first, so it does not publish or tag twice.
+
+**When CI is down,** publish by hand from a clean main: run steps 1 and 2 with `--no-push`, then `git switch main && git merge --ff-only release/<version>`, `npm publish`, `git tag -a v<version> -m v<version>`, `git push --follow-tags`, and `gh release create v<version> --title v<version> --notes "$(npm run -s release:notes)"`. For an alpha, add `--tag next` to `npm publish` and `--prerelease` to `gh release create`. With trusted publishing only, `npm publish` from a laptop fails: first allow tokens again in the package settings on npmjs.com.
 
 </details>
 
@@ -110,7 +112,7 @@ npx themetron check site.css  # list the themetron tokens that a stylesheet read
 - [Engine](./src/README.md "engine"): The JavaScript that turns inputs into a theme, and a theme into CSS, DTCG JSON, Tailwind, or the theme formats of UI libraries. It has no dependencies and runs in Node and in browsers. ● 100% (1/1)
 - [Playground](./demo/README.md "playground"): A web page where you change the inputs and see the components, palettes, tokens, and contrast audit change at once, in light and dark mode. ◐ 88% (8/9)
 - [Changelog](./CHANGELOG.md "changelog"): What changed in each version of the npm package. The token contract has its own changelog, in the consumers spec.
-- [Plan: release from CI](./docs/plan-releases.md "plan-releases"): Release a new version by merging a pull request. Then GitHub Actions tests the package, publishes it to npm, and makes the tag and the GitHub release. ○ 0% (0/6)
+- [Plan: release from CI](./docs/plan-releases.md "plan-releases"): Release a new version by merging a pull request. Then GitHub Actions tests the package, publishes it to npm, and makes the tag and the GitHub release. ◐ 66% (4/6)
 <!-- idk-plans:children:end -->
 
 ## Tasks

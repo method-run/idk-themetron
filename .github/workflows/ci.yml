@@ -1,6 +1,6 @@
 # Check each pull request, and each push to main: the docs tree, the tests on each Node version
-# that package.json supports, and the site build. The repository is public, so these runs are
-# free on GitHub's standard runners.
+# that package.json supports, the site build, and the version and notes of a release. The
+# repository is public, so these runs are free on GitHub's standard runners.
 name: CI
 
 on:
@@ -65,3 +65,16 @@ jobs:
         with:
           name: looks-check
           path: test-results/looks-check
+
+  # A pull request that changes the version is a release: the version must be above npm's, and
+  # CHANGELOG.md must have its notes. Other pull requests pass at once.
+  release:
+    name: Release version and notes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm run release:check
