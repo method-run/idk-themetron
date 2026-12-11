@@ -10,7 +10,7 @@ tags: [system/plan-releases]
 # Plan: release from CI
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 83% (5/6)
+● 100% (6/6)
 <!-- idk-plans:progress:end -->
 
 Today the maintainer releases from a laptop, with nine steps by hand. This plan moves the release to GitHub Actions:
@@ -107,5 +107,5 @@ The README's "Publish a new version" steps become these steps, with the old ones
 - [x] Check the version and the changelog section in CI on release pull requests
 - [x] Write `.github/workflows/release.yml`, with the `npm` environment
 - [x] Add the trusted publisher on npmjs.com, and make the first release from CI
-- [ ] Turn off token publishing on npmjs.com
+- [x] Turn off token publishing on npmjs.com
 - [x] Update "Publish a new version" in the README
