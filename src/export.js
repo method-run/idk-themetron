@@ -1021,6 +1021,25 @@ export function toBootstrapCss(built, { classPrefix = 'theme-', set, looksCss } 
   // color, black for warning and info, with !important. So this sets the label from the theme too.
   out.push('/* Labels on .text-bg-*. Bootstrap fixes their color, so these rules set it again. */\n',
     ...roles.filter((k) => k !== 'secondary').map((k) => `.text-bg-${k} { color: var(--tm-bs-${k}-on) !important; }\n`));
+  // Other parts also take Bootstrap's blue from Sass: the active item of a list group, a page,
+  // a pill, or a menu, the progress bar, checks, the range thumb, and focus rings. So these
+  // rules set them from the primary helpers, which a theme class changes too.
+  const fill = 'var(--tm-bs-primary)';
+  const on = 'var(--tm-bs-primary-on)';
+  const ring = '0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color)';
+  const active = (part, prefix) => block(part, { [`${prefix}-color`]: on, [`${prefix}-bg`]: fill });
+  out.push('/* Active items, checks, and focus rings. Bootstrap sets their blue from Sass, so these rules set it again. */\n',
+    block('.list-group', { 'list-group-active-color': on, 'list-group-active-bg': fill, 'list-group-active-border-color': fill }),
+    block('.pagination', { 'pagination-active-color': on, 'pagination-active-bg': fill, 'pagination-active-border-color': fill, 'pagination-focus-box-shadow': ring }),
+    active('.nav-pills', 'nav-pills-link-active'),
+    active('.dropdown-menu', 'dropdown-link-active'),
+    block('.progress, .progress-stacked', { 'progress-bar-color': on, 'progress-bar-bg': fill }),
+    block('.accordion', { 'accordion-btn-focus-box-shadow': ring }),
+    `.form-check-input:checked, .form-check-input[type=checkbox]:indeterminate { background-color: ${fill}; border-color: ${fill}; }\n`,
+    ...['-webkit-slider-thumb', '-moz-range-thumb'].map((thumb) => `.form-range::${thumb} { background-color: ${fill}; }\n`),
+    `.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--tm-bs-primary-border); box-shadow: ${ring}; }\n`,
+    `.nav-link:focus-visible { box-shadow: ${ring}; }\n`,
+    ...['-webkit-slider-thumb', '-moz-range-thumb'].map((thumb) => `.form-range:focus::${thumb} { box-shadow: 0 0 0 1px var(--bs-body-bg), ${ring}; }\n`));
   // Bootstrap rounds buttons and fields with --bs-border-radius, as it does panels. Themetron
   // rounds controls on their own, so a pill theme has pill buttons and rounded cards.
   // The plain size comes first, so a size class wins.

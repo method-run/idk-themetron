@@ -1792,6 +1792,54 @@
 
 .text-bg-success { color: var(--tm-bs-success-on) !important; }
 
+/* Active items, checks, and focus rings. Bootstrap sets their blue from Sass, so these rules set it again. */
+
+.list-group {
+  --bs-list-group-active-color: var(--tm-bs-primary-on);
+  --bs-list-group-active-bg: var(--tm-bs-primary);
+  --bs-list-group-active-border-color: var(--tm-bs-primary);
+}
+
+.pagination {
+  --bs-pagination-active-color: var(--tm-bs-primary-on);
+  --bs-pagination-active-bg: var(--tm-bs-primary);
+  --bs-pagination-active-border-color: var(--tm-bs-primary);
+  --bs-pagination-focus-box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-color: var(--tm-bs-primary-on);
+  --bs-nav-pills-link-active-bg: var(--tm-bs-primary);
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-color: var(--tm-bs-primary-on);
+  --bs-dropdown-link-active-bg: var(--tm-bs-primary);
+}
+
+.progress, .progress-stacked {
+  --bs-progress-bar-color: var(--tm-bs-primary-on);
+  --bs-progress-bar-bg: var(--tm-bs-primary);
+}
+
+.accordion {
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked, .form-check-input[type=checkbox]:indeterminate { background-color: var(--tm-bs-primary); border-color: var(--tm-bs-primary); }
+
+.form-range::-webkit-slider-thumb { background-color: var(--tm-bs-primary); }
+
+.form-range::-moz-range-thumb { background-color: var(--tm-bs-primary); }
+
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--tm-bs-primary-border); box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color); }
+
+.nav-link:focus-visible { box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color); }
+
+.form-range:focus::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color); }
+
+.form-range:focus::-moz-range-thumb { box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color); }
+
 /* Controls. Bootstrap rounds them as panels, so these rules round them as controls. */
 
 .btn { --bs-btn-border-radius: 6.3px; }
