@@ -1,7 +1,7 @@
 ---
 id: plan-releases
 title: "Plan: release from CI"
-summary: Release a new version by merging a pull request. Then GitHub Actions tests the package, publishes it to npm, and makes the tag and the GitHub release.
+summary: Release a new version by merging a pull request. Then GitHub Actions tests the package, makes the tag and the GitHub release, and stages the version on npm for the maintainer to approve.
 parent: idk-themetron
 kind: plan
 aliases: ["Plan: release from CI"]
@@ -16,8 +16,8 @@ tags: [system/plan-releases]
 Today the maintainer releases from a laptop, with nine steps by hand. This plan moves the release to GitHub Actions:
 
 1. **A release pull request.** One command makes a branch with the new version and its notes. The maintainer reviews it and merges it, as with any other change.
-2. **Publish on merge.** When the version in `package.json` on main has no tag yet, a workflow tests the package, publishes it to npm, and makes the tag and the GitHub release.
-3. **No npm token.** The workflow publishes with npm's trusted publishing. GitHub proves to npm which repository and workflow run it is. No login expires, and each version gets a provenance statement that links it to its commit.
+2. **Stage on merge.** When the version in `package.json` on main has no tag yet, a workflow tests the package, makes the tag and the GitHub release, and stages the version on npm. The maintainer approves it on npmjs.com, and npm publishes it.
+3. **No npm token.** The workflow stages with npm's trusted publishing. GitHub proves to npm which repository and workflow run it is. No login expires, and each version gets a provenance statement that links it to its commit.
 
 ## The problem
 
@@ -39,8 +39,9 @@ flowchart LR
   wf --> check{"Tag for this version?"}
   check -->|yes| stop[Nothing to do]
   check -->|no| test["Test and pack"]
-  test --> publish["npm publish, with provenance"]
-  publish --> tag["Tag and GitHub release"]
+  test --> tag["Tag and GitHub release"]
+  tag --> stage["npm stage publish, with provenance"]
+  stage -->|maintainer approves, with 2FA| npm[Published on npm]
 ```
 
 <details>
@@ -68,12 +69,14 @@ CI on the pull request also checks that the version is higher than the newest on
 
 Then **Publish a new version**:
 
-1. Installs npm 11.5.1 or newer, for trusted publishing.
+1. Installs the newest npm 11, for trusted publishing and `npm stage`.
 2. Runs `npm ci`, `npm test`, `npm run docs:check`, and `npm pack --dry-run`.
-3. If npm does not have the version yet, runs `npm publish --provenance`. An alpha, such as `0.4.0-alpha.0`, goes to the `next` dist-tag, not `latest`.
-4. Makes an annotated tag `v<version>` on the commit, and the GitHub release with `npm run -s release:notes`. An alpha is a pre-release.
+3. Makes an annotated tag `v<version>` on the commit, and the GitHub release with `npm run -s release:notes`. An alpha is a pre-release.
+4. If npm does not have the version yet, runs `npm stage publish --provenance`. An alpha, such as `0.4.0-alpha.0`, goes to the `next` dist-tag, not `latest`.
 
-Each step checks first, so a run that failed halfway can run again from the Actions tab.
+Then the maintainer approves the staged version on npmjs.com, with 2FA, and npm publishes it. A staged version is not public. The trusted publisher allows only staging, so the workflow alone cannot publish.
+
+Each step checks first, so a run that failed halfway can run again with **Re-run failed jobs**. The tag and the release come before the stage, because npm cannot stage a version twice.
 
 Only the publish job has `permissions: { contents: write, id-token: write }`, and runs in a GitHub environment named `npm`. The environment can require the maintainer's approval before the job runs, as a last check. Because the first job decides, a push without a new version asks for no approval.
 
@@ -85,7 +88,7 @@ Only the publish job has `permissions: { contents: write, id-token: write }`, an
 Set up once:
 
 1. On npmjs.com, open the package settings for `@method-run/idk-themetron`, then **Trusted publishing**. Add GitHub Actions: the owner `method-run`, the repository `idk-themetron`, the workflow `release.yml`, and the environment `npm`.
-2. In the workflow, use npm 11.5.1 or newer. Trusted publishing needs it.
+2. In the workflow, use npm 11.5.1 or newer. Trusted publishing needs it. Leave the publisher's permission at staging only (the default since September 2026): the workflow runs `npm stage publish`, and the maintainer approves each version.
 3. After the first release works, set **Publishing access** to require two-factor authentication and to not allow tokens. Then only the workflow can publish.
 
 </details>
