@@ -654,7 +654,8 @@
   margin: 0;
   padding: var(--tm-space-xs) var(--tm-space-sm);
   border: var(--tm-panel-border-width) solid var(--tm-panel-border);
-  border-radius: var(--tm-radius-sm);
+  /* The same corners as the toast and the menu, so the parts that float above the page match. */
+  border-radius: var(--tm-radius-md);
   background: var(--tm-bg-surface);
   color: var(--tm-fg-base);
   font-family: var(--tm-font-body);
