@@ -10,7 +10,7 @@ tags: [system/consumers/plan-consumers]
 # Plan: make themes easier to use
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 83% (10/12) · 1 dropped
+◐ 91% (11/12) · 1 dropped
 <!-- idk-plans:progress:end -->
 
 This plan looks at four ideas. We talked them through on 2026-11-20, and each section has the decisions:
@@ -225,7 +225,7 @@ With the **Themetron looks** switch, the Bootstrap CSS export also puts the look
 - [x] Make a Tailwind `@utility` and a Sass mixin for each look, from the same source, with a test that the three match
 - [x] List the looks in the token manifest, with their states and tokens, as experimental
 - [ ] Make each recipe from its look's source
-- [ ] Write the agent guide, `llms.txt`, from the manifest, with a test
+- [x] Write the agent guide, `llms.txt`, from the manifest, with a test
 - [x] Add subpath exports for the engine, the exporters, the contract, and the CSS
 - [-] Decide whether to make a Vite or PostCSS plugin, as the first separate package
 - [x] Preview the Bootstrap CSS format in the playground

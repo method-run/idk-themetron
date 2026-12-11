@@ -19,6 +19,7 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 - **Bootstrap CSS: no stock blue.** The export now sets the parts that Bootstrap colors from Sass: the active item of a list group, a page, a pill, and a menu, the progress bar, checks, the range thumb, and focus rings. They take the theme's primary fill, and a theme class changes them too. Bootstrap still draws the check mark and the switch knob white. The Sass export already did this.
 - **Subpath exports.** `@method-run/idk-themetron/engine`, `/export`, and `/contract` each export a part of the root, with types. Each name of the root is in exactly one of them, and the root still exports every name. Additions only: the token contract does not change.
 - **Releases come from CI.** `npm run release:prepare -- minor` makes a release pull request: the version, the notes, and the contract files. CI checks that its version is above npm's and has notes. When it is merged, the release workflow publishes the package with provenance, and makes the tag and the GitHub release. The package does not change.
+- **A guide for AI agents.** `spec/llms.txt`, in the package and at the site root, says how to theme a site with themetron, in order: the format to build, the rules, the theme names, the looks, the stable tokens, the pairs that pass, and the check. `npm run spec` makes it from the token manifest, so it stays current, and a test checks that it names only real tokens, looks, and formats. The token contract does not change.
 
 ## 0.5.1
 

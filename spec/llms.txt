@@ -1,0 +1,130 @@
+# themetron
+
+> Make an accessible design-token theme from a few inputs: colors, a font, and feels. themetron makes CSS custom properties for each theme in light and dark mode, and checks that their color pairs pass contrast. This guide says how to theme a site with it, in order.
+
+Token contract 0.5.1. Made from the token manifest by `npm run spec`. Do not edit.
+
+## 1. Make the theme
+
+Write an inputs file, such as `inputs.json`, or make one in the playground and download it. Each theme is a class. A child theme takes its parent's fields, and changes some:
+
+```json
+{
+  "version": 2,
+  "themes": {
+    "default": {
+      "base": "#6b7280",
+      "action": "#2456e8",
+      "font": "Figtree",
+      "preset": "glossy"
+    },
+    "danger": {
+      "parent": "default",
+      "color": "#d6336c"
+    }
+  }
+}
+```
+
+Then build the format for your site:
+
+```sh
+npm install @method-run/idk-themetron
+npx themetron build inputs.json --format css --out theme.css
+```
+
+| Site | Format | What you get |
+|---|---|---|
+| Plain CSS, or any site | `css` | The tokens, one rule for each theme. Add the looks or the components for parts. |
+| A site with no parts of its own | `stylesheet` | The tokens and the components in one file. |
+| A site with its own parts | `looks` | The tokens and the tm-look-* classes in one file. |
+| Tailwind CSS v4 | `tailwind` | A Tailwind theme. Add the css format too, or use --looks. |
+| shadcn/ui | `shadcn` | Variables for globals.css. Use --looks for themetron's look on its parts. |
+| daisyUI 5 | `daisyui` | Light and dark daisyUI themes. Add the css format too, or use --looks. |
+| Bootstrap 5.3, compiled CSS | `bootstrap-css` | CSS variables to load after bootstrap.css. |
+| Bootstrap 5, Sass | `bootstrap` | Sass variables to import before Bootstrap. |
+| Material UI v6 or later | `mui` | A theme for createTheme(), as JSON. |
+| Design tools | `dtcg` | Design Tokens Community Group JSON. |
+
+From code: `import { buildThemes, toCss } from '@method-run/idk-themetron'`, then `toCss(buildThemes(inputs))`.
+
+## 2. Follow the rules
+
+1. Load the theme stylesheet, then your own.
+2. Read tokens only with `var()`. Do not set a `--tm-*` property yourself.
+3. Read stable tokens. Give an experimental token a fallback: `var(--tm-glow-action, transparent)`.
+4. Take colors from semantic tokens, such as `--tm-fg-base`. They hold both modes and pass contrast.
+5. Use the action role (`*-action`) for parts that you act on, or that show a state. Use the base role for the rest.
+6. Put a text token only on a background that "Pairs that pass" lists for it.
+7. Change color with a theme class, such as `class="theme-danger"`, and read the normal tokens inside it. Put one theme class on an element.
+8. Leave the mode to the stylesheet. `data-tm-mode="dark"` forces a mode, and `tm-invert` flips one part.
+9. Work without a theme: a theme class that the set does not define does nothing. A fallback, such as `var(--tm-bg-canvas, Canvas)`, works with no stylesheet at all.
+
+## 3. Name the themes
+
+Each theme is a class, `theme-<name>`. The root theme, `default`, is also on `:root`. Use these names when they fit, so one theme set works with many sites:
+
+- `theme-danger`: Errors, and actions that delete or cannot be undone.
+- `theme-warning`: Things to check before going on.
+- `theme-success`: Things that went well, such as a saved form.
+- `theme-info`: Neutral news and tips.
+- `theme-secondary`: A second brand color, for parts that support the main one.
+
+## 4. Give parts a look
+
+A look class gives your own element the appearance of themetron's parts, with no layout. Load `@method-run/idk-themetron/looks.css`, or use the Sass mixins (`/looks.scss`) or the Tailwind utilities (`/looks.tailwind.css`). Looks are stable.
+
+- `tm-look-fill`: A solid action fill, with the theme's shine and lift: a primary button. Example: `<button class="my-button tm-look-fill">Save</button>`
+- `tm-look-tint`: A soft tint of the action color: a secondary button, or a selected item. Example: `<button class="my-button tm-look-tint">Edit</button>`
+- `tm-look-quiet`: A quiet fill in the base color, for parts that are not the main action. Example: `<button class="my-button tm-look-quiet">Cancel</button>`
+- `tm-look-outline`: An edge in the action color, with a tint on hover. In a gradient theme, the edge is the gradient. Example: `<button class="my-button tm-look-outline">More</button>`
+- `tm-look-ghost`: Action text with no edge, and a tint on hover. Example: `<button class="my-button tm-look-ghost">Skip</button>`
+- `tm-look-surface`: A card or a panel: the panel color, edge, radius, elevation, and frost. Example: `<aside class="sidebar tm-look-surface">…</aside>`
+- `tm-look-field`: A text field: the field color, edge, radius, and inset shadow. Example: `<input class="search tm-look-field">`
+- `tm-look-gradient-text`: Action text, such as a link. In a gradient theme, the letters wear the gradient. Example: `<a class="nav-link tm-look-gradient-text" href="/docs">Docs</a>`
+- `tm-look-ring`: An edge in the action color. In a gradient theme, the edge is the gradient, and follows rounded corners. Example: `<div class="avatar tm-look-ring">…</div>`
+- `tm-enter-pop`: Motion: the part pops in place as it appears, and shrinks away as it goes, such as a menu or a popover. Example: `<div class="menu tm-enter-pop" popover>…</div>`
+- `tm-enter-arrive`: Motion: the part comes in from below the edge with a spring, and drops away as it goes, such as a toast. Example: `<div class="toast tm-enter-arrive" popover="manual">Saved.</div>`
+- `tm-enter-fade`: Motion: the part fades in and out in place, such as a tooltip. Example: `<p class="note tm-enter-fade" hidden>Copied.</p>`
+
+## 5. Read stable tokens
+
+Semantic, both modes: `bg-canvas`, `bg-surface`, `bg-sunken`, `bg-field`, `fg-base`, `fg-base-muted`, `fg-base-subtle`, `border-base`, `border-base-strong`, `border-focus`, `elevation-1`, `elevation-2`, `elevation-3`, `elevation-inset`, `elevation-field`, `elevation-1-normal`, `elevation-1-flipped`, `elevation-2-normal`, `elevation-2-flipped`, `elevation-3-normal`, `elevation-3-flipped`.
+
+Primitive, one value: `gap-text`, `gap-large`, `gap-ui`, `font-body`, `font-heading`, `font-mono`, `font-size-xs`, `font-size-sm`, `font-size-md`, `font-size-lg`, `font-size-xl`, `font-size-2xl`, `font-size-3xl`, `font-weight-regular`, `font-weight-medium`, `font-weight-bold`, `leading-xs`, `leading-sm`, `leading-md`, `leading-lg`, `leading-xl`, `leading-2xl`, `leading-3xl`, `leading-tight-xs`, `leading-tight-sm`, `leading-tight-md`, `leading-tight-lg`, `leading-tight-xl`, `leading-tight-2xl`, `leading-tight-3xl`, `rhythm`, `space-xs`, `space-sm`, `space-md`, `space-lg`, `space-xl`, `space-2xl`, `space-3xl`, `control-padding-y`, `control-padding-x`, `control-height`, `control-height-sm`, `control-height-lg`, `radius-sm`, `radius-md`, `radius-lg`, `radius-control`, `radius-control-sm`, `radius-control-lg`, `radius-full`, `border-width`, `focus-width`.
+
+Ramp grades, one value for both modes: `base-0` to `base-100` and `action-0` to `action-100`, in steps of 5. Check their pairs yourself with `gap-text`, `gap-large`, and `gap-ui`.
+
+Every name is a custom property with the prefix `--tm-`, such as `--tm-fg-base`. The other tokens are experimental.
+
+## 6. Pairs that pass
+
+These pairs pass the theme's contrast setting, in both modes and in every theme. "text" passes for body text, and "ui" for controls and their edges. The action, fill, and tint tokens in them are experimental, but while a token exists, its pairs pass.
+
+- `fg-base`, `fg-base-muted`, `fg-action` on `bg-canvas`, `bg-surface`, `bg-sunken`, `bg-field`: text
+- `fg-base-subtle`, `border-base-strong`, `border-base-field`, `border-action` on `bg-canvas`, `bg-surface`, `bg-sunken`, `bg-field`: ui
+- `fill-action` on `bg-canvas`: ui
+- `on-fill-quiet` on `fill-quiet`: text
+- `on-fill-quiet-hover` on `fill-quiet-hover`: text
+- `on-fill-action` on `fill-action`: text
+- `on-fill-action-hover` on `fill-action-hover`: text
+- `on-tint-base` on `tint-base`: text
+- `on-tint-base-hover` on `tint-base-hover`: text
+- `on-tint-action` on `tint-action`: text
+- `on-tint-action-hover` on `tint-action-hover`: text
+
+## 7. Check the result
+
+```sh
+npx themetron check site.css            # list the tokens that a stylesheet reads, and fail on unknown ones
+npx themetron check site.css --strict   # fail on experimental tokens too
+```
+
+## Docs
+
+- [Using themetron in a site or library](https://github.com/method-run/idk-themetron/blob/main/spec/consumers.md): the full contract.
+- [Token manifest](https://method-run.github.io/idk-themetron/schema/tokens.manifest.json): every token, its type, its stability, and its meaning.
+- [Inputs schema](https://method-run.github.io/idk-themetron/schema/inputs.schema.json): every input, for editors.
+- [Inputs](https://github.com/method-run/idk-themetron/blob/main/spec/inputs.md): what each input does.
+- [Looks](https://github.com/method-run/idk-themetron/blob/main/components/README.md#looks): each look, its states, and its tokens.
+- [Playground](https://method-run.github.io/idk-themetron/play/): change the inputs, and see the theme.

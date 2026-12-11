@@ -1,7 +1,7 @@
 # idk-themetron
 
 <!-- idk-plans:progress:start (generated) -->
-◐ 87% (55/63) · 9 deferred · 9 dropped
+◐ 88% (56/63) · 9 deferred · 9 dropped
 <!-- idk-plans:progress:end -->
 
 idk-themetron (themetron for short) makes design-token themes from a few inputs that people understand: a base color, an action color (one color, or a two-color gradient), fonts, icons, and "feels" such as roundness, depth, and shininess. Themes form a tree: a child, such as a danger theme, changes a few settings of its parent. Every text and background pair in the theme passes the contrast standard that you choose: WCAG 2, or APCA with the WCAG 2 minimums as a floor.
@@ -64,7 +64,7 @@ To import only one part, use its subpath. Each name is in the root and in one su
 - `@method-run/idk-themetron/export`: `toCss` and the other formats, and the looks.
 - `@method-run/idk-themetron/contract`: the contract version, `tokenManifest`, and `inputsSchema`.
 
-The package has TypeScript types for the public functions and for the inputs, such as `Inputs` and `ThemeInput`. It also has the contract files: `@method-run/idk-themetron/spec/tokens.manifest.json` and `@method-run/idk-themetron/spec/inputs.schema.json`. The engine has no dependencies. It runs in Node 20 or later, and in browsers.
+The package has TypeScript types for the public functions and for the inputs, such as `Inputs` and `ThemeInput`. It also has the contract files: `@method-run/idk-themetron/spec/tokens.manifest.json` and `@method-run/idk-themetron/spec/inputs.schema.json`, and a guide for AI agents, `/spec/llms.txt`, also at [method-run.github.io/idk-themetron/llms.txt](https://method-run.github.io/idk-themetron/llms.txt). The engine has no dependencies. It runs in Node 20 or later, and in browsers.
 
 ## Work on themetron
 
@@ -75,7 +75,7 @@ npm run build       # the docs and the playground as one static site, in _site/
 npm run preview     # serve the built site, at http://localhost:4321/
 npm run plans:preview  # build, then serve: the plans site at /, the playground at /play/
 npm test
-npm run spec        # write spec/tokens.manifest.json and spec/inputs.schema.json from the code
+npm run spec        # write spec/tokens.manifest.json, spec/inputs.schema.json, and spec/llms.txt from the code
 npx themetron build inputs.json --format css --out tokens.css  # make the tokens from an inputs file
 npm run looks       # write the Sass, Tailwind, and minified forms of the looks and components
 npx themetron check site.css  # list the themetron tokens that a stylesheet reads
@@ -106,7 +106,7 @@ If a step of the workflow fails, fix the cause, and run the workflow again from 
 - [How it works](./docs/how-it-works.md "how-it-works"): What themetron does with your inputs, step by step, from a tree of themes to CSS that components read. The engine is deterministic, and it uses no network.
 - [Inputs](./spec/inputs.md "inputs"): A theme set is a tree of themes. Each theme has a base color and an action color, and the root theme also has a font. Each child theme changes some fields of its parent and takes the rest from it. ◐ 85% (6/7) · 6 deferred · 4 dropped
 - [Tokens](./spec/tokens.md "tokens"): The design tokens that themetron makes, their names, and their formats. Each theme in the tree becomes one CSS rule. A component library that reads only these tokens works with every themetron theme. ● 100% (11/11) · 3 deferred · 1 dropped
-- [Using themetron in a site or library](./spec/consumers.md "consumers"): The contract between themetron and the sites and libraries that use its stylesheets. Which tokens are stable, which color pairs pass, how theme classes and modes work, and how to check a stylesheet. Written so that a tool such as idk-plans can adopt themetron themes with little work. ◐ 88% (16/18) · 1 dropped
+- [Using themetron in a site or library](./spec/consumers.md "consumers"): The contract between themetron and the sites and libraries that use its stylesheets. Which tokens are stable, which color pairs pass, how theme classes and modes work, and how to check a stylesheet. Written so that a tool such as idk-plans can adopt themetron themes with little work. ◐ 94% (17/18) · 1 dropped
 - [Components](./components/README.md "components"): A small CSS component library that reads only themetron tokens. It shows how each feel changes real parts, such as buttons, fields, and cards. ◐ 60% (3/5) · 3 dropped
 - [Examples](./examples/README.md "examples"): A small theme tree, and the file that each pipeline level makes from it, up to a page that reads the tokens. Each level names its spec.
 - [Engine](./src/README.md "engine"): The JavaScript that turns inputs into a theme, and a theme into CSS, DTCG JSON, Tailwind, or the theme formats of UI libraries. It has no dependencies and runs in Node and in browsers. ● 100% (1/1)
