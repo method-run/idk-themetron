@@ -2327,6 +2327,27 @@ function wireMotion(stage) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, 2500);
   });
+  for (const button of stage.querySelectorAll('[data-toast-close]')) button.addEventListener('click', () => { clearTimeout(toastTimer); hideToast(); });
+  // A tooltip shows on hover and focus, and hides on leave, blur, or Escape. showPopover's source
+  // anchors it to its button. Without anchor positioning, it goes above the button by hand.
+  for (const trigger of stage.querySelectorAll('[data-tip]')) {
+    const tip = stage.querySelector(`#${trigger.dataset.tip}`);
+    const show = () => {
+      if (tip.matches(':popover-open')) return;
+      try { tip.showPopover({ source: trigger }); } catch { tip.showPopover(); }
+      if (!CSS.supports('position-area: top')) {
+        const box = trigger.getBoundingClientRect();
+        tip.style.left = `${Math.max(8, box.left + box.width / 2 - tip.offsetWidth / 2)}px`;
+        tip.style.top = `${Math.max(8, box.top - tip.offsetHeight - 6)}px`;
+      }
+    };
+    const hide = () => { if (tip.matches(':popover-open')) tip.hidePopover(); };
+    trigger.addEventListener('pointerenter', show);
+    trigger.addEventListener('pointerleave', hide);
+    trigger.addEventListener('focus', show);
+    trigger.addEventListener('blur', hide);
+    trigger.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  }
   const menuButton = stage.querySelector('[data-menu]');
   const menu = menuButton && stage.querySelector(`#${menuButton.getAttribute('aria-controls')}`);
   const setMenu = (open) => { menu.classList.toggle('is-open', open); menuButton.setAttribute('aria-expanded', String(open)); };

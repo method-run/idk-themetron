@@ -683,6 +683,22 @@ td code { font-family: var(--mono); font-size: 12px; }
       </div>
     </section>
 
+    <section class="spec" aria-label="Table">
+      <h2 class="spec-label">Table</h2>
+      <div class="tm-table-wrap">
+        <table class="tm-table tm-table--hover">
+          <caption>{{theme}} crews this week</caption>
+          <thead><tr><th scope="col">Crew</th><th scope="col">Lead</th><th scope="col">Status</th><th scope="col" class="tm-num">Hours</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">North gate</th><td>Ada Okafor</td><td><span class="tm-badge">On site</span></td><td class="tm-num">38.5</td></tr>
+            <tr aria-selected="true"><th scope="row">River dock</th><td>Lin Park</td><td><span class="tm-muted">Chosen row</span></td><td class="tm-num">41.0</td></tr>
+            <tr><th scope="row">Tide station</th><td>Sam Reyes</td><td><span class="tm-badge theme-warning">Late</span></td><td class="tm-num">12.25</td></tr>
+            <tr><th scope="row">Harbor watch</th><td>Noor Haddad</td><td><span class="tm-muted">Off</span></td><td class="tm-num">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="spec" aria-label="Forms and controls">
       <h2 class="spec-label">Forms and controls</h2>
       <form class="tm-card" onsubmit="event.preventDefault()">
@@ -757,7 +773,12 @@ td code { font-family: var(--mono); font-size: 12px; }
         <div class="tm-stack">
           <h3 class="tm-h3">Toast</h3>
           <div class="tm-row"><button class="tm-button tm-button--outline" type="button" data-toast>Show a toast</button></div>
-          <div class="tm-toast tm-invert" popover="manual" role="status" data-toast-el><span class="tm-icon" aria-hidden="true">check_circle</span> {{theme}} saved.</div>
+          <div class="tm-toast tm-invert" popover="manual" role="status" data-toast-el>
+            <span class="tm-icon" aria-hidden="true">check_circle</span>
+            <span class="tm-toast-body"><span class="tm-toast-title">{{theme}} saved</span><span class="tm-toast-text">Your changes are live.</span></span>
+            <button class="tm-button tm-button--ghost tm-button--sm" type="button" data-toast-close>Undo</button>
+            <button class="tm-button tm-button--ghost tm-button--sm tm-button--icon" type="button" aria-label="Close" data-toast-close><span class="tm-icon" aria-hidden="true">close</span></button>
+          </div>
         </div>
         <div class="tm-stack">
           <h3 class="tm-h3">Menu</h3>
@@ -779,6 +800,14 @@ td code { font-family: var(--mono); font-size: 12px; }
             <button type="button" role="tab" aria-selected="false">A long tab name</button>
             <span class="tm-tabs-indicator" aria-hidden="true"></span>
           </div>
+        </div>
+        <div class="tm-stack">
+          <h3 class="tm-h3">Tooltip</h3>
+          <div class="tm-row">
+            <button class="tm-button tm-button--outline tm-button--icon" type="button" aria-label="Share" aria-describedby="tip-NAME" data-tip="tip-NAME"><span class="tm-icon" aria-hidden="true">share</span></button>
+            <span class="tm-muted tm-small">Hover or focus the button.</span>
+          </div>
+          <div class="tm-tooltip tm-enter-fade tm-invert" popover="manual" role="tooltip" id="tip-NAME">Share {{theme}} with a link</div>
         </div>
         <div class="tm-stack">
           <h3 class="tm-h3">Switch</h3>

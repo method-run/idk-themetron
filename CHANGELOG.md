@@ -16,6 +16,8 @@ Each version has a git tag, such as `v0.2.0`, and a GitHub release with these no
 
 ## Unreleased
 
+- **Components: a table, a tooltip, and a fuller toast.** `tm-table` has rows on the rhythm grid, a muted head, numbers on the right (`tm-num`), stripes (`--striped`), a hover tint (`--hover`), and the action tint for a chosen row. `tm-table-wrap` scrolls a wide table. It resets the capitals and lines that a page's own `th` and `td` rules often set. `tm-tooltip` is a popover that anchors above its trigger with CSS anchor positioning. `tm-toast` gets a title, text, and action and close buttons, and `tm-toasts` stacks several. They read only contract tokens, so the token contract does not change.
+
 ## 0.6.0
 
 - **Bootstrap CSS: no stock blue.** The export now sets the parts that Bootstrap colors from Sass: the active item of a list group, a page, a pill, and a menu, the progress bar, checks, the range thumb, and focus rings. They take the theme's primary fill, and a theme class changes them too. Bootstrap still draws the check mark and the switch knob white. The Sass export already did this.
