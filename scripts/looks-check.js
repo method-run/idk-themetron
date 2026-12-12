@@ -59,19 +59,39 @@ function findChrome() {
   throw new Error('No Chrome found. Set CHROME_PATH.');
 }
 
-async function launch() {
+// Start Chrome, and wait for it to write its port to the profile. If it exits or is slow, stop,
+// and give the error with what Chrome wrote, so that the log shows why.
+async function start() {
   const profile = mkdtempSync(join(tmpdir(), 'looks-check-'));
   // CI runners do not allow Chrome's sandbox.
   const flags = ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--hide-scrollbars', '--no-first-run', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'];
-  const chrome = spawn(findChrome(), flags, { stdio: 'ignore' });
-  // Chrome writes its port to the profile when it is ready.
+  const chrome = spawn(findChrome(), flags, { stdio: ['ignore', 'ignore', 'pipe'] });
+  let output = '';
+  chrome.stderr.on('data', (d) => { output = (output + d).slice(-4000); });
+  let exited = null;
+  chrome.on('exit', (code, signal) => { exited = signal ?? `code ${code}`; });
+  const fail = (why) => {
+    chrome.kill();
+    rmSync(profile, { recursive: true, force: true });
+    return new Error(`Chrome did not start: ${why}.${output ? `\nChrome wrote:\n${output}` : ''}`);
+  };
   const portFile = join(profile, 'DevToolsActivePort');
-  const until = Date.now() + 20000;
+  const until = Date.now() + 30000;
   while (!existsSync(portFile) || !readFileSync(portFile, 'utf8').includes('\n')) {
-    if (Date.now() > until) throw new Error('Chrome did not start.');
+    if (exited) throw fail(`it exited (${exited})`);
+    if (Date.now() > until) throw fail('no port after 30 s');
     await new Promise((r) => setTimeout(r, 50));
   }
-  const port = readFileSync(portFile, 'utf8').split('\n')[0];
+  // Chrome keeps writing to stderr, so stop reading it, or the pipe fills.
+  chrome.stderr.resume().removeAllListeners('data');
+  return { chrome, profile, port: readFileSync(portFile, 'utf8').split('\n')[0] };
+}
+
+async function launch() {
+  // Chrome sometimes fails to start on a CI runner, so try once more.
+  let started;
+  try { started = await start(); } catch (e) { console.warn(`${e.message}\nTrying again.`); started = await start(); }
+  const { chrome, profile, port } = started;
   const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
