@@ -122,6 +122,7 @@ Each framework export can put the looks on the framework's own parts, so you don
 <details>
 <summary>How looks work</summary>
 
+- Looks exist because a site with its own markup cannot use the components, and the look is hard to build again from the tokens. idk-plans did that for its doc site, and it took about 600 lines of CSS.
 - `components/looks.css` is the one source. `components.css` imports it, and each look's rules also name the components that wear it, such as `.tm-look-tint, .tm-button--soft`. So the components and the looks cannot drift apart.
 - `npm run looks` makes `components/_looks.scss` and `components/looks.tailwind.css` from `looks.css`. They name no components. A test fails when they are out of date. In a browser, the three forms of each look give the same computed styles, at rest, on hover, and on press.
 - A look's rules have the specificity of one class, as a component's do. A class of your site that comes later wins, and an element rule, such as a reset of `button`, does not. The looks are not in a cascade layer: a site's unlayered reset of `button` would win over a layer, and wipe the looks.
@@ -129,6 +130,7 @@ Each framework export can put the looks on the framework's own parts, so you don
 - `looksOn(looksCss, targets)` puts other classes in place of the looks, such as `{ fill: '.btn-primary' }`, with the same order and specificity. The framework exports use it. They also add the tokens, with each status theme's rules naming its parts. On Bootstrap and MUI, the buttons and fields have the specificity of three classes, because those frameworks' own state rules have up to three, such as Bootstrap's `:not(.btn-check)+.btn:active`. The focus ring takes the specificity of the framework's part, so it wins over the framework's own focus style. `npm run looks:check` checks this in headless Chrome, and CI runs it on each pull request: each part's colors, edges, radius, shadows, shine, and focus ring match plain looks in every state, at rest, on hover, on press, and on focus. It also fails when a part is missing, or an outline has no edge. The mode follows the framework's own switch: `data-bs-theme` for Bootstrap, the `.dark` class for shadcn/ui, and daisyUI's themes. For MUI and Tailwind, it follows the system setting or `data-tm-mode`.
 - Secondary is always the quiet look, the second button next to the main one. daisyUI's `.btn-soft` keeps the tint. The colors-only exports follow it: MUI's and daisyUI's secondary color is `fill-quiet`.
 - In a gradient theme, a part decides from its parent's theme whether its edge is a gradient ring, and sets `--_ring-drawn`. Its `::before` draws the ring from that, because a pseudo-element's style query reads the part itself. So a status outline in a gradient page, such as `.btn-outline-danger`, keeps its edge.
+- The motion looks have their own prefix, `tm-enter-*`. Motion is how a part comes and goes, not how it looks, so a part can have one of each: `class="tm-look-surface tm-enter-pop"`.
 - The shine of a fill is sized for a control. A taller part can set `--_shine-height` to its own height.
 
 </details>
