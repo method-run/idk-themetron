@@ -13,7 +13,7 @@ aliases: [Recipes for common parts, Recipes]
 
 A site that reads only the color tokens gets the theme's colors. It does not get the theme's character. The [feels](./inputs.md#feels "inputs") set that character, and each feel shows through its own tokens. A part looks like the theme when it reads them all.
 
-These recipes do that for the parts that most sites have. Each one is a short version of a [reference component](../components/README.md "components"). The class names and the `--fill-clear` and `--tint-clear` names are examples. Use your own.
+These recipes do that for the parts that most sites have. Each one is a short version of a [reference component](../components/README.md "components"). The class names and the `--fill-clear` and `--tint-clear` names are examples. Use your own. The recipes are written by hand, so they can fall behind the components. When your site can load `looks.css`, use the [looks](../components/README.md#looks "components") instead.
 
 | Feel | Tokens | What the part does |
 |---|---|---|
